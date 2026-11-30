@@ -9,7 +9,7 @@
 <title>برنامج الزيارات</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
@@ -57,7 +57,7 @@ a{color:inherit}
 /* ===== البطل والشريط ===== */
 .hero{color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 54px;position:relative;z-index:1}
 .topbar{display:flex;align-items:center;gap:10px;min-height:52px}
-.mark{width:40px;height:40px;border-radius:13px;background:#FBF4E9;display:grid;place-items:center;box-shadow:0 6px 16px rgba(160,82,45,.45),inset 0 1px 0 rgba(255,255,255,.25);flex:none}
+.mark{width:40px;height:40px;border-radius:13px;background:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(30,8,70,.35);flex:none}
 .tb-t{flex:1;min-width:0}
 .tb-t b{display:block;font-family:Changa;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-t small{display:block;font-size:12.5px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -212,7 +212,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 .login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px calc(28px + env(safe-area-inset-bottom));position:relative;z-index:1;color:#fff}
 .login .brandbig{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px;text-align:center}
 .login .brandbig .mark{width:66px;height:66px;border-radius:22px}
-.mark img{width:76%;height:76%;object-fit:contain}
+.mark img{width:72%;height:72%;object-fit:contain}
 .login h1{font-size:28px;font-weight:700}
 .lcard{width:100%;max-width:440px;background:var(--card);color:var(--ink);border-radius:28px;padding:22px;box-shadow:var(--sh-lg)}
 .lstep-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -558,7 +558,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.7.2';
+const VERSION = '5.8.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -926,7 +926,7 @@ function animateGauges(){
 }
 function emptyBox(text){ return `<div class="card empty">${IC.empty}<div>${text}</div></div>`; }
 function skeleton(){
-  return `<div class="hero"><div class="wrap"><div class="topbar"><div class="mark"><img src="emblem.svg" alt=""></div><div class="tb-t"><b>برنامج الزيارات</b><small>جارٍ التحميل…</small></div></div>
+  return `<div class="hero"><div class="wrap"><div class="topbar"><div class="mark"><img src="app-mark.svg" alt=""></div><div class="tb-t"><b>برنامج الزيارات</b><small>جارٍ التحميل…</small></div></div>
     <div class="sk" style="height:30px;width:55%;margin-top:22px;opacity:.35"></div>
     <div class="kpis">${'<div class="sk" style="height:74px;opacity:.3"></div>'.repeat(3)}</div></div></div>
     <div class="panel"><div class="wrap stack">${'<div class="sk" style="height:84px"></div>'.repeat(5)}</div></div>`;
@@ -1076,7 +1076,10 @@ function viewNetwork(){
       <div class="sub">${esc(S.auth.name || '')}</div>
       <div class="kpis" style="grid-template-columns:repeat(2,1fr)">${kpi(T.schools, 'مدرسة') + kpi(T.teachers, `معلمًا · ${T.supervisors} مساعد بيداغوجي`)
         + kpi(`${T.done} <small>/ ${T.planned}</small>`, `زيارة مكتملة · ${pct}%`, 'accent') + kpi(T.avg ?? '—', 'متوسط النتائج')}</div>`,
-    body: `<div class="stack">${tabs}${body}</div>`,
+    body: `<div class="stack">${tabs}${body}
+      <div class="card stack no-print" style="margin-top:18px"><div class="spread" style="gap:12px"><div><b class="d">شعار المؤسسة</b><div class="small muted">يظهر في رأس كل الأوراق المطبوعة في جميع المدارس</div></div>
+        <img src="${orgLogoSrc()}" alt="" style="height:46px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px"></div>
+        <div class="row" style="gap:8px"><button class="btn btn-p" data-act="pickOrgLogo" style="flex:1">${orgLogo() ? 'تغيير الشعار' : 'رفع شعار المؤسسة'}</button>${orgLogo() ? '<button class="btn btn-g" data-act="delOrgLogo">حذف</button>' : ''}</div></div></div>`,
     mount
   };
 }
@@ -1198,6 +1201,7 @@ function render(keep){
   S.lastRoute = location.hash; S.lastDepth = depth;
   const y = scrollY;
   if (['report', 'blank'].includes(r)) ensureLogo();
+  ensureOrgLogo();
   if (r === 'report') return renderReport(id);
   if (r === 'codes') return renderCodes();
   if (r === 'blank' && !isTeacher()) return renderBlank(id);
@@ -1228,7 +1232,7 @@ function render(keep){
   animateGauges();
 }
 function topbar(){
-  return `<div class="topbar"><div class="mark"><img src="emblem.svg" alt=""></div>
+  return `<div class="topbar"><div class="mark"><img src="app-mark.svg" alt=""></div>
     <div class="tb-t"><b>${esc(isAdmin() && !S.inSchool ? 'الإدارة العامة' : (B().school.name || appName()))}</b><small>${esc(B().cfg.season)} · ${esc(S.auth.role === 'مشرف' ? ASST : S.auth.role)}${isMain() ? ' رئيسي' : ''}</small></div>
     ${isAdmin() ? (S.inSchool ? '<a class="coord-b" href="#/">→ اللوحة</a>' : '') : isCoord() && route().r !== '' ? '<a class="coord-b" href="#/">→ لوحة المنسق</a>' : ''}
     <span class="sync"><i></i><span>محفوظ</span></span></div>`;
@@ -1385,7 +1389,7 @@ async function renderLogin(){
 }
 function loginFrame(body){
   document.title = appName();
-  return `<div class="login"><div class="brandbig"><div class="mark"><img src="emblem.svg" alt=""></div><h1>${appName()}</h1></div>
+  return `<div class="login"><div class="brandbig"><div class="mark"><img src="app-mark.svg" alt=""></div><h1>${appName()}</h1></div>
     <div class="lcard enter-f">${body}</div></div>`;
 }
 function finishLogin(boot){
@@ -1786,6 +1790,51 @@ function teacherPlans(t){
 /* ============================== حسابي ============================== */
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+/* ============================== شعار المؤسسة (المطبوعات) ============================== */
+// ترفعه الإدارة العامة؛ يُنسخ في الجهاز ويُجلب فقط عند تغيّر رقم نسخته (orgLogoAt). بدونه: الشعار الأصلي
+const ORG_KEY = 'ishraf.orglogo';
+const orgLogo = () => { const c = LS.get(ORG_KEY); return c && S.B && S.B.school && c.at === S.B.school.orgLogoAt ? c.logo : ''; };
+const orgLogoSrc = () => orgLogo() || 'logo-wide.svg';
+let orgBusy = false;
+function ensureOrgLogo(){
+  if (!S.B || !S.B.school || orgBusy) return;
+  const at = S.B.school.orgLogoAt || '', c = LS.get(ORG_KEY);
+  if (!at){ if (c) LS.del(ORG_KEY); return; }
+  if (c && c.at === at) return;
+  orgBusy = true;
+  api('orgLogo').then(r => { LS.set(ORG_KEY, { at: r.logoAt, logo: r.logo }); if (r.logoAt !== at) S.B.school.orgLogoAt = r.logoAt; if (['', 'report', 'blank'].includes(route().r)) render(true); })
+    .catch(() => {}).finally(() => { orgBusy = false; });
+}
+/** شعار المؤسسة: يصغَّر إلى 1200 بكسل عرضًا (PNG بشفافيته) */
+function pickOrgLogo(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = async () => {
+      const w0 = img.naturalWidth || 1200, h0 = img.naturalHeight || 400;
+      let k = Math.min(1200 / w0, 400 / h0); if (f.type !== 'image/svg+xml') k = Math.min(1, k);
+      const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w0 * k)); cv.height = Math.max(1, Math.round(h0 * k));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      let data = cv.toDataURL('image/png');
+      if (data.length > 580000){ const c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * .6); c2.height = Math.round(cv.height * .6); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); data = c2.toDataURL('image/png'); }
+      if (data.length > 580000) return toast('الصورة كبيرة جدًا، جرّب صورة أصغر', true);
+      await saveOrgLogo(data);
+    };
+    img.onerror = () => toast('تعذّرت قراءة الصورة', true);
+    img.src = url;
+  };
+  inp.click();
+}
+async function saveOrgLogo(data){
+  try {
+    setSync('busy');
+    const r = await api('setOrgLogo', { logo: data });
+    S.B.school.orgLogoAt = r.logoAt || undefined;
+    if (r.logoAt) LS.set(ORG_KEY, { at: r.logoAt, logo: r.logo }); else LS.del(ORG_KEY);
+    toast(data ? 'حُفظ شعار المؤسسة' : 'عاد الشعار الأصلي'); render(true);
+  } catch (e) { toast(e.message, true); } finally { setSync('ok'); }
+}
 /* ============================== شعار المدرسة ============================== */
 // يُحفظ في القاعدة ويُنسخ في الجهاز؛ bootstrap يحمل رقم نسخته فقط (logoAt) فلا يُجلب إلا عند تغيّره
 const logoKey = () => 'ishraf.logo.' + (S.auth && S.auth.school);
@@ -2781,7 +2830,7 @@ function renderReport(id){
       <button class="btn btn-w" data-act="print">${IC.print} طباعة / PDF</button></div>
     <div class="rp-stage" id="rpStage"><div class="rp-scale" id="rpS"><div class="a4" id="a4">
       <div class="rh">
-        <div class="brand"><img src="logo-wide.svg" alt="مؤسسة الاستقامة"></div>
+        <div class="brand"><img src="${orgLogoSrc()}" alt="شعار المؤسسة"></div>
         <h1>تقرير الزيارة التربوية ${ORD[v.number - 1] || v.number}<small>${esc(tFull(t))}</small><small style="font-size:8pt">${esc(B().school.name)} · الموسم ${esc(cfg.season)}</small></h1>
         <div class="lg"><span>برنامج الزيارات · ${esc(id)}<br>أُغلقت ${esc(fmtDate((v.closed || '').slice(0, 10)))}<br>طُبع ${esc(fmtDate(today))}</span>${schoolLogoImg()}</div>
       </div>
@@ -2935,7 +2984,7 @@ function renderBlank(id){
       <button class="btn btn-w" data-act="print">${IC.print} طباعة</button></div>
     <div class="rp-stage" id="rpStage"><div class="rp-scale" id="rpS"><div class="a4" id="a4">
       <div class="rh">
-        <div class="brand"><img src="logo-wide.svg" alt="مؤسسة الاستقامة"></div>
+        <div class="brand"><img src="${orgLogoSrc()}" alt="شعار المؤسسة"></div>
         <h1>استمارة الزيارة التربوية ${ordN}<small>${esc(sub)}</small><small style="font-size:8pt">${esc(B().school.name)} · الموسم ${esc(cfg.season)}</small></h1>
         <div class="lg"><span>برنامج الزيارات<br>${items.length} بندًا</span>${schoolLogoImg()}</div>
       </div>
@@ -3448,6 +3497,8 @@ const ACT = {
   print: () => { buzz(); window.print(); },
   enterSchool: el => { buzz(); enterSchool(el.dataset.s, el.dataset.to); },
   pickLogo: () => { buzz(); pickLogo(); },
+  pickOrgLogo: () => { buzz(); pickOrgLogo(); },
+  delOrgLogo: async () => { if (await confirmBox('حذف شعار المؤسسة', 'يعود الشعار الأصلي إلى المطبوعات.', 'حذف', 'btn-xs')) saveOrgLogo(''); },
   delLogo: async () => { if (await confirmBox('حذف شعار المدرسة', 'لن يظهر الشعار في المطبوعات بعد الآن.', 'حذف', 'btn-xs')) saveLogo(''); },
   blankForm: () => blankFormSheet(),
   sharePdf: el => sharePdf(el),
