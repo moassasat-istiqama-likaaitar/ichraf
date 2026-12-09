@@ -558,7 +558,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.8.0';
+const VERSION = '5.9.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1957,6 +1957,41 @@ function axisTable(items, scores, c){
   }).join('');
   return `<div class="card tbl-wrap" style="padding:6px 12px"><table class="tbl"><thead><tr><th>القسم</th><th>البعد</th><th>المتوسط</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+/** إعادة فتح زيارة مغلقة: صاحبها أو المساعد الرئيسي، في الموسم الحالي */
+const canReopen = v => !isDir() && !isTeacher() && v.status === 'مكتملة' && (isMain() || v.supervisor === S.auth.user) && (!v.season || v.season === B().cfg.season);
+const needVType = (v, t) => !v.type && t && post(t.role) !== 'مادة' && (B().cfg.lists['نوع القسم'] || []).length > 0;
+function reopenLog(v){
+  const l = v.reopens || []; if (!l.length) return '';
+  const x = l[l.length - 1];
+  return `<div class="banner v"><b>أُعيد فتح هذه الزيارة ${l.length === 1 ? 'مرة واحدة' : l.length + ' مرات'}</b><div class="small" style="margin-top:4px">آخر مرة: ${esc(x.name || userName(x.by))} · ${esc(String(x.at || '').slice(0, 16))}${x.score != null ? ' · النتيجة قبلها ' + esc(x.score) + (x.grade ? ' (' + esc(x.grade) + ')' : '') : ''}<br>السبب: ${esc(x.reason || '')}</div></div>`;
+}
+function reopenSheet(v){
+  const t = teacher(v.teacher);
+  sheet(`<h3>إعادة فتح الزيارة ${v.number} · ${esc(tName(t))}</h3>
+    <div class="stack">
+      <div class="banner bad-b"><b>قبل إعادة الفتح، انتبه:</b><ul style="margin:6px 18px 0;padding:0;line-height:1.8">
+        <li>لا يُمحى شيء: البنود والحصص والملاحظات تبقى، وتعود الزيارة «مفتوحة».</li>
+        <li>عند الإغلاق من جديد تُحسب النتيجة بالأوزان والمعاملات <b>الحالية</b>، فقد تتغير ولو لم يُعدَّل أي بند.</li>
+        <li>قد تُطلب بنود أُضيفت إلى الإعدادات بعد الإغلاق.</li>
+        <li>تتغير إحصاءات المدرسة ولوحات المنسق والإدارة العامة والمقارنة بالزيارة السابقة.</li>
+        <li>التقرير المطبوع سابقًا يصبح قديمًا ويحتاج إلى طبعه من جديد.</li>
+        <li>يُسجَّل من أعاد الفتح ومتى ولماذا، ويظهر في الزيارة وفي الشيت.</li></ul></div>
+      <div class="small muted">النتيجة الحالية: <b>${esc(v.score ?? '—')}</b>${v.grade ? ' (' + esc(v.grade) + ')' : ''}</div>
+      <label class="field"><span>سبب إعادة الفتح *</span><textarea id="roR" rows="3" placeholder="مثال: لم تُملأ بنود حصة القرآن"></textarea></label>
+    </div>
+    <div class="acts"><button class="btn btn-g" data-close>إلغاء</button><button class="btn btn-p" id="roOk">إعادة الفتح</button></div>`,
+  (m, close) => {
+    m.querySelector('#roOk').onclick = async e => {
+      const reason = m.querySelector('#roR').value.trim();
+      if (reason.length < 5) return toast('اكتب سبب إعادة الفتح', true);
+      try {
+        const r = await busy(e.currentTarget, () => api('reopenVisit', { visitId: v.id, reason }));
+        Object.assign(v, r); persist(); close(); buzz(15); render(true);
+        toast('أُعيد فتح الزيارة' + (v.supervisor === S.auth.user ? '' : '، ويعدّلها صاحبها ' + userName(v.supervisor)));
+      } catch (err) { toast(err.message, true); }
+    };
+  });
+}
 function viewVisit(id){
   const v = visitById(id);
   if (!v) return { body: emptyBox('الزيارة غير موجودة') };
@@ -1979,13 +2014,16 @@ function viewVisit(id){
       ${axisTable(items, scores, c)}
       ${v.notes ? `<div class="card"><b class="d">ملاحظات المساعد البيداغوجي</b><div style="white-space:pre-wrap;margin-top:6px">${esc(v.notes)}</div></div>` : ''}
       ${tr.length ? `<div class="card"><b class="d">التكوينات التي حضرها المعلم</b><div class="row" style="margin-top:8px">${tr.map(x => `<span class="chip clay">${esc(x.name)}</span>`).join('')}</div></div>` : ''}
-      <button class="btn btn-p btn-block" style="min-height:52px" data-go="#/report/${esc(id)}">${IC.print} التقرير المطبوع (A4)</button>`;
+      <button class="btn btn-p btn-block" style="min-height:52px" data-go="#/report/${esc(id)}">${IC.print} التقرير المطبوع (A4)</button>
+      ${canReopen(v) ? `<button class="btn btn-g btn-block" data-act="reopenVisit" data-id="${esc(id)}">إعادة فتح الزيارة للتعديل</button>` : ''}`;
   } else {
-    main = `<div class="card"><div style="display:flex;align-items:center;gap:16px">
+    const vt = needVType(v, t) ? `<div class="banner bad-b"><b>اختر نوع الحصة</b><div class="small" style="margin:4px 0 8px">لم يُحدَّد نوع حصة هذه الزيارة، فلا تظهر بنود القرآن. ${editable ? 'اختره لتظهر، ولا تُغلق الزيارة قبل ذلك.' : 'يختاره صاحب الزيارة.'}</div>
+      ${editable ? `<div class="row" style="gap:8px">${B().cfg.lists['نوع القسم'].map(x => `<button class="btn btn-p" data-act="setVType" data-id="${esc(id)}" data-k="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>` : '';
+    main = vt + `<div class="card"><div style="display:flex;align-items:center;gap:16px">
         <div class="mini-ring" style="width:76px;height:76px">${ring(p.done / (p.total || 1), p.done === p.total ? 'var(--ok)' : 'var(--v600)', 76, 7)}<b style="font-size:17px">${p.pct}%</b></div>
         <div style="flex:1"><b class="d" style="font-size:17px">${p.done} من ${p.total} بند</b><div class="small muted">${ss.length} حصة ميدانية مسجلة</div></div></div>
       ${editable ? `<div class="row" style="margin-top:14px"><button class="btn btn-p" style="flex:1" data-go="#/fill/${esc(id)}" ${ss.length ? '' : 'disabled'}>${IC.target} ملء البنود</button>
-        <button class="btn btn-ok" style="flex:1" data-go="#/close/${esc(id)}" ${p.done === p.total && ss.length ? '' : 'disabled'}>${IC.check} إغلاق</button></div>
+        <button class="btn btn-ok" style="flex:1" data-go="#/close/${esc(id)}" ${p.done === p.total && ss.length && !needVType(v, t) ? '' : 'disabled'}>${IC.check} إغلاق</button></div>
         ${ss.length ? '' : '<div class="small muted" style="margin-top:8px">سجّل حصة ميدانية أولًا، ثم املأ البنود.</div>'}`
         : `<div class="small muted" style="margin-top:10px">${isDir() ? 'عرض فقط · المساعد: ' + esc(userName(v.supervisor)) : 'هذه الزيارة لمساعد آخر'}</div>`}</div>`;
   }
@@ -1993,7 +2031,7 @@ function viewVisit(id){
     hero: `<div class="row" style="margin-top:14px"><button class="back" data-go="#/t/${esc(v.teacher)}">${IC.back} ${esc(tName(t))}</button></div>
       <h1>الزيارة ${v.number}</h1><div class="sub">${esc(tName(t))} · ${v.status === 'مكتملة' ? 'مكتملة' : 'مفتوحة'}${seeAll() && v.supervisor !== S.auth.user ? ' · ' + esc(userName(v.supervisor)) : ''}</div>
       <div class="row" style="gap:6px;margin-top:10px">${v.level ? `<span class="chip glass-chip">${esc(v.level)}${v.group ? ' ' + esc(v.group) : ''}${tagTxt(v.level, v.group)}</span>` : ''}${v.type ? `<span class="chip glass-chip">${esc(v.type)}</span>` : ''}${v.boys !== '' && v.boys !== undefined ? `<span class="chip glass-chip">ذكور ${esc(v.boys)} · إناث ${esc(v.girls || 0)}</span>` : ''}</div>`,
-    body: `<div class="stack">${main}
+    body: `<div class="stack">${reopenLog(v)}${main}
       <div class="spread" style="margin-top:14px"><div class="sec-t" style="margin:0">الحصص الميدانية</div>${editable ? `<button class="btn btn-a" data-act="addSession" data-v="${esc(id)}">${IC.plus} حصة</button>` : ''}</div>
       ${v.status === 'مفتوحة' ? recChips(t, ss) : ''}
       ${sess}</div>`
@@ -3535,6 +3573,12 @@ const ACT = {
   assignSheet: el => assignSheet(el.dataset.id),
 
   startVisit: el => startVisitSheet(teacher(el.dataset.id)),
+  reopenVisit: el => { const v = visitById(el.dataset.id); if (v) reopenSheet(v); },
+  setVType: async el => {
+    const v = visitById(el.dataset.id); if (!v) return;
+    try { const r = await busy(el, () => api('setVisitType', { visitId: v.id, type: el.dataset.k })); Object.assign(v, r); persist(); render(true); toast('نوع الحصة: ' + r.type + '. ظهرت بنود القرآن'); }
+    catch (e) { toast(e.message, true); }
+  },
   netTab: el => { S.netTab = el.dataset.k; render(true); },
   netSort: el => { S.netSort = el.dataset.k; render(true); },
   calSup: el => { S.cal.sup = el.dataset.k; render(true); },
