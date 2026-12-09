@@ -558,7 +558,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.9.0';
+const VERSION = '5.10.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1965,6 +1965,34 @@ function reopenLog(v){
   const x = l[l.length - 1];
   return `<div class="banner v"><b>أُعيد فتح هذه الزيارة ${l.length === 1 ? 'مرة واحدة' : l.length + ' مرات'}</b><div class="small" style="margin-top:4px">آخر مرة: ${esc(x.name || userName(x.by))} · ${esc(String(x.at || '').slice(0, 16))}${x.score != null ? ' · النتيجة قبلها ' + esc(x.score) + (x.grade ? ' (' + esc(x.grade) + ')' : '') : ''}<br>السبب: ${esc(x.reason || '')}</div></div>`;
 }
+/** تصحيح بيانات الزيارة المفتوحة: نوع الحصة وعدد الذكور والإناث */
+function editVisitSheet(v){
+  const t = teacher(v.teacher), types = post(t && t.role) !== 'مادة' ? (B().cfg.lists['نوع القسم'] || []) : [];
+  sheet(`<h3>تعديل بيانات الزيارة ${v.number}</h3>
+    <div class="stack">
+      ${types.length ? `<div class="field"><span>نوع الحصة</span>${chips('vty', types, v.type)}<div class="small" id="vtyW" style="margin-top:6px"></div></div>` : ''}
+      <div class="grid" style="grid-template-columns:1fr 1fr"><label class="field"><span>عدد الذكور</span><input id="vB" type="number" inputmode="numeric" min="0" max="200" value="${esc(v.boys ?? '')}"></label>
+        <label class="field"><span>عدد الإناث</span><input id="vG" type="number" inputmode="numeric" min="0" max="200" value="${esc(v.girls ?? '')}"></label></div>
+      <div class="small muted">التصحيح لهذه الزيارة فقط، ولا يغيّر الزيارات المغلقة السابقة.</div>
+    </div>
+    <div class="acts"><button class="btn btn-g" data-close>إلغاء</button><button class="btn btn-p" id="vOk">حفظ</button></div>`,
+  (m, close) => {
+    bindSegs(m);
+    // تنبيه: بنود القرآن تتغير بتغيّر النوع
+    const warn = () => { const w = m.querySelector('#vtyW'); if (!w) return; const nt = segVal(m, 'vty');
+      if (!nt || nt === v.type){ w.textContent = ''; return; }
+      const oldIds = new Set(visitItems(v).map(i => i.id)), newIds = new Set(visitItems(Object.assign({}, v, { type: nt })).map(i => i.id));
+      const r = resultsOf(v.id), lost = [...oldIds].filter(id => !newIds.has(id) && r[id] !== undefined).length, need = [...newIds].filter(id => !oldIds.has(id)).length;
+      w.innerHTML = `<span style="color:var(--bad)">بنود القرآن ستتغير:${lost ? ' ' + lost + ' بندًا مملوءًا من «' + esc(v.type || '—') + '» لن تُحسب (تبقى محفوظة)،' : ''} وستحتاج إلى ملء ${need} بندًا من «${esc(nt)}».</span>`; };
+    m.addEventListener('click', () => setTimeout(warn, 0)); warn();
+    m.querySelector('#vOk').onclick = async e => {
+      const body = { visitId: v.id, boys: m.querySelector('#vB').value.trim(), girls: m.querySelector('#vG').value.trim() };
+      if (types.length && segVal(m, 'vty')) body.type = segVal(m, 'vty');
+      try { const r = await busy(e.currentTarget, () => api('editVisit', body)); Object.assign(v, r); persist(); close(); buzz(15); render(true); toast('حُفظت بيانات الزيارة'); }
+      catch (err) { toast(err.message, true); }
+    };
+  });
+}
 function reopenSheet(v){
   const t = teacher(v.teacher);
   sheet(`<h3>إعادة فتح الزيارة ${v.number} · ${esc(tName(t))}</h3>
@@ -2022,7 +2050,7 @@ function viewVisit(id){
     main = vt + `<div class="card"><div style="display:flex;align-items:center;gap:16px">
         <div class="mini-ring" style="width:76px;height:76px">${ring(p.done / (p.total || 1), p.done === p.total ? 'var(--ok)' : 'var(--v600)', 76, 7)}<b style="font-size:17px">${p.pct}%</b></div>
         <div style="flex:1"><b class="d" style="font-size:17px">${p.done} من ${p.total} بند</b><div class="small muted">${ss.length} حصة ميدانية مسجلة</div></div></div>
-      ${editable ? `<div class="row" style="margin-top:14px"><button class="btn btn-p" style="flex:1" data-go="#/fill/${esc(id)}" ${ss.length ? '' : 'disabled'}>${IC.target} ملء البنود</button>
+      ${editable ? `<div class="row" style="margin-top:14px"><button class="btn btn-g" data-act="editVisit" data-id="${esc(id)}" style="flex:none">${IC.edit} تعديل</button><button class="btn btn-p" style="flex:1" data-go="#/fill/${esc(id)}" ${ss.length ? '' : 'disabled'}>${IC.target} ملء البنود</button>
         <button class="btn btn-ok" style="flex:1" data-go="#/close/${esc(id)}" ${p.done === p.total && ss.length && !needVType(v, t) ? '' : 'disabled'}>${IC.check} إغلاق</button></div>
         ${ss.length ? '' : '<div class="small muted" style="margin-top:8px">سجّل حصة ميدانية أولًا، ثم املأ البنود.</div>'}`
         : `<div class="small muted" style="margin-top:10px">${isDir() ? 'عرض فقط · المساعد: ' + esc(userName(v.supervisor)) : 'هذه الزيارة لمساعد آخر'}</div>`}</div>`;
@@ -2563,7 +2591,8 @@ function sessionSheet(vid, s){
   sheet(`<h3>${s.id ? 'تعديل الحصة ح' + s.number : 'حصة ميدانية جديدة'}</h3>
     <div class="stack">
       <div class="field"><span>اليوم</span><div class="days" id="days">${days.map(d => { const iso = isoDate(d); return `<button type="button" class="day ${iso === isoDate(today) ? 'today' : ''} ${iso === s.date ? 'on' : ''}" data-d="${iso}"><small>${AR_DAYS[d.getDay()]}</small><b>${d.getDate()}</b><small>${AR_MONTHS[d.getMonth()]}</small></button>`; }).join('')}</div>
-        <div class="small muted" id="dLbl">${esc(fmtDate(s.date))}</div></div>
+        <div class="spread" style="margin-top:6px"><div class="small muted" id="dLbl">${esc(fmtDate(s.date))}</div>
+          <label class="btn btn-g" style="position:relative;min-height:36px;font-size:13px;padding:6px 14px">${IC.cal} تاريخ آخر<input type="date" id="dAny" value="${esc(s.date)}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div></div>
       <div class="field"><span>التوقيت *</span><div class="timepair">
         <button type="button" class="timetile" id="tFrom"><small>من</small><b class="${s.from ? '' : 'empty'}">${esc(s.from || 'اختر الوقت')}</b></button>
         <button type="button" class="timetile" id="tTo"><small>إلى</small><b class="${s.to ? '' : 'empty'}">${esc(s.to || 'اختر الوقت')}</b></button></div></div>
@@ -2576,7 +2605,11 @@ function sessionSheet(vid, s){
     let date = s.date, from = s.from, to = s.to;
     const dEl = m.querySelector('#days');
     const on = dEl.querySelector('.on'); if (on) setTimeout(() => on.scrollIntoView({ inline: 'center', block: 'nearest' }), 30);
-    dEl.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dEl.querySelectorAll('.day').forEach(x => x.classList.remove('on')); b.classList.add('on'); date = b.dataset.d; m.querySelector('#dLbl').textContent = fmtDate(date); buzz(5); };
+    dEl.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dEl.querySelectorAll('.day').forEach(x => x.classList.remove('on')); b.classList.add('on'); date = b.dataset.d; m.querySelector('#dLbl').textContent = fmtDate(date); m.querySelector('#dAny').value = date; buzz(5); };
+    // أي يوم دون حدود (لمن سجّل زيارته متأخرًا)
+    m.querySelector('#dAny').onchange = e => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; date = v;
+      dEl.querySelectorAll('.day').forEach(x => x.classList.toggle('on', x.dataset.d === v)); const o = dEl.querySelector('.on'); if (o) o.scrollIntoView({ inline: 'center', block: 'nearest' });
+      m.querySelector('#dLbl').textContent = fmtDate(v); buzz(5); };
     const setT = (el, v) => { const b = el.querySelector('b'); b.textContent = v || 'اختر الوقت'; b.classList.toggle('empty', !v); };
     // التوقيت الافتراضي: من 18:30 إلى 20:30
     m.querySelector('#tFrom').onclick = async () => { const v = await clockPicker(from || '18:30', 'بداية الحصة'); if (v){ from = v; setT(m.querySelector('#tFrom'), v); if (!to || to <= v){ to = v === '18:30' ? '20:30' : addMin(v, 120); setT(m.querySelector('#tTo'), to); } m.querySelector('#tFrom').classList.remove('miss'); } };
@@ -3574,6 +3607,7 @@ const ACT = {
 
   startVisit: el => startVisitSheet(teacher(el.dataset.id)),
   reopenVisit: el => { const v = visitById(el.dataset.id); if (v) reopenSheet(v); },
+  editVisit: el => { const v = visitById(el.dataset.id); if (v) editVisitSheet(v); },
   setVType: async el => {
     const v = visitById(el.dataset.id); if (!v) return;
     try { const r = await busy(el, () => api('setVisitType', { visitId: v.id, type: el.dataset.k })); Object.assign(v, r); persist(); render(true); toast('نوع الحصة: ' + r.type + '. ظهرت بنود القرآن'); }
