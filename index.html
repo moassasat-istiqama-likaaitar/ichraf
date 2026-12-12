@@ -566,7 +566,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.11.0';
+const VERSION = '5.12.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1176,12 +1176,28 @@ document.addEventListener('click', e => {
 function adminLogin(){
   document.onkeydown = null; S.L.step = 'admin';
   $('#app').innerHTML = loginFrame(`<div class="stack"><h2 style="margin:0;font-family:Changa">الإدارة العامة</h2>
-    <label class="field"><span>اسم المستخدم</span><input id="aU" autocomplete="username" dir="ltr" style="text-align:right" autocapitalize="off"></label>
+    <label class="field"><span id="aUl" style="user-select:none;-webkit-user-select:none">اسم المستخدم</span><input id="aU" autocomplete="username" dir="ltr" style="text-align:right" autocapitalize="off"></label>
+    <div id="aList" class="row" style="flex-wrap:wrap;gap:8px;display:none"></div>
     <label class="field"><span>الرمز (6 أرقام)</span><input id="aC" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" dir="ltr" style="text-align:right;letter-spacing:6px"></label>
     <button class="btn btn-p btn-block" id="aOk" style="min-height:52px">دخول</button>
     <button class="btn btn-g btn-block" id="aBack">رجوع</button></div>`);
   $('#aU').focus();
   $('#aBack').onclick = () => { S.L.step = ''; renderLogin(); };
+  let taps = [];
+  $('#aUl').onclick = async e => {
+    e.preventDefault();
+    const now = Date.now(); taps = taps.filter(t => now - t < 1500); taps.push(now);
+    if (taps.length < 3) return;
+    taps = []; buzz([10, 40, 10]);
+    const box = $('#aList');
+    try{
+      const list = await api('adminUsers', {});
+      if (!list.length) return toast('لا توجد حسابات مفعّلة', true);
+      box.innerHTML = list.map(u => `<button type="button" class="btn btn-g" data-u="${esc(u)}" style="min-height:40px">${esc(u)}</button>`).join('');
+      box.style.display = 'flex';
+      box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { $('#aU').value = b.dataset.u; box.style.display = 'none'; $('#aC').focus(); });
+    } catch(err){ toast(err.message, true); }
+  };
   const go_ = async () => {
     const user = $('#aU').value.trim(), code = $('#aC').value.trim();
     if (!user) return toast('اكتب اسم المستخدم', true);
