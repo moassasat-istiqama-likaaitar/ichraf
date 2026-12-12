@@ -350,6 +350,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 .dot-bad{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-inline-end:6px;vertical-align:middle;box-shadow:0 0 0 3px var(--bad-l, rgba(220,38,38,.18))}
 .tcard h3 .lin{font-size:11px;font-weight:400;color:var(--muted);font-family:Plex}
 .net-r .n{font-size:15px}
+.act-r{padding:10px 12px;border-radius:12px;background:var(--soft);margin-top:8px}
+.fun-r{display:grid;grid-template-columns:118px 1fr 46px;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+.fun-r .bar{height:12px} .fun-r b small{font-size:10px;opacity:.6}
+.dt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+.adopt-t{font-size:12.5px;width:100%;table-layout:fixed} .adopt-t td{white-space:nowrap} .adopt-t td,.adopt-t th{text-align:center;padding:7px 3px;vertical-align:middle} .adopt-t th{font-size:11px;line-height:1.3}
+.adopt-t th:first-child,.adopt-t td.nm{width:44%;text-align:right} .adopt-t td.nm b{font-weight:600;display:inline-block;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.adopt-t td.nm small{display:block;font-size:10.5px;color:var(--muted);padding-inline-start:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adopt-t tr.click{cursor:pointer}
 .cal-day{border:1px solid var(--line);border-radius:18px;padding:10px;background:var(--card)}
 .cal-day.today{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber-l)}
 .cal-day .stack{gap:8px}
@@ -558,7 +566,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.10.0';
+const VERSION = '5.11.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1016,8 +1024,90 @@ const NET_SORT = { pct: ['الإنجاز', (a, b) => pctOf(a) - pctOf(b)], avg: 
   late: ['التأخر', (a, b) => (b.lateSubjects || 0) - (a.lateSubjects || 0)], plan: ['الرزنامة', (a, b) => (b.plansMissed || 0) - (a.plansMissed || 0)],
   name: ['الاسم', (a, b) => a.name.localeCompare(b.name, 'ar')] };
 
+/* ===== التطبيق: هل يُطبَّق البرنامج؟ وأين؟ وما الفعل التالي؟ ===== */
+const ADOPT = { stop: ['متوقفة', '#DC2626'], start: ['في البداية', '#D97706'], part: ['تعمل جزئيًا', '#2563EB'], ok: ['تعمل', '#16A34A'] };
+const ADOPT_ORDER = { stop: 0, start: 1, part: 2, ok: 3 };
+const daysAgo = iso => iso ? Math.max(0, Math.floor((Date.now() - new Date(iso + 'T12:00:00')) / 864e5)) : null;
+/** حالة المدرسة: متوقفة ← في البداية ← تعمل جزئيًا ← تعمل */
+function adoptStage(a){
+  if (!a) return 'stop';
+  if (!a.tch && !a.closed && !a.open) return 'stop';
+  if (!a.closed) return 'start';
+  if (a.tchApp < a.tch * .5 || !a.lessons) return 'part';
+  return 'ok';
+}
+/** أفعال الأسبوع: مشكلة واحدة في كل سطر، ومعها مدارسها والفعل المقترح */
+function adoptActions(rows, A){
+  const L = [];
+  const add = (sev, test, what, todo) => { const m = rows.filter(r => test(A[r.code] || {}, r)); if (m.length) L.push({ sev, m, what: typeof what === 'function' ? what(m) : what, todo }); };
+  add(0, a => !a.asst || !a.asstIn, 'لم يدخل أي مساعد بيداغوجي بعد', 'الاتصال بالمدرسة وإرسال بطاقة الدخول، أو تعيين مساعد');
+  add(0, a => a.asstIn && !a.tch, 'المساعد دخل، لكنه لم يُدخل المعلمين', 'إرسال نموذج الاستيراد ومتابعة المساعد حتى يُدخلهم');
+  add(0, a => a.tch && daysAgo(a.lastSeen) !== null && daysAgo(a.lastSeen) >= 7, 'لا نشاط منذ أسبوع أو أكثر', 'اتصال مباشر بالمساعد');
+  add(1, a => a.open >= 3 && !a.closed, 'زيارات مفتوحة ولا زيارة مغلقة بعد', 'مرافقة المساعد في إغلاق أول زيارة');
+  add(1, a => a.oldestOpen && daysAgo(a.oldestOpen) > 14, 'زيارات مفتوحة منذ أكثر من أسبوعين', 'تذكير المساعد بإكمالها وإغلاقها');
+  add(1, a => a.tch && a.tchApp < a.tch * .5, 'أقل من نصف المعلمين فعّلوا تطبيق المعلم', 'توزيع رموز المعلمين (QR) من صفحة المعلمين');
+  add(2, a => a.tchApp && !a.lessons7, 'لا دروس سُجّلت هذا الأسبوع', 'تذكير المعلمين بتسجيل دروسهم في «سيرورة الدروس»');
+  return L.sort((x, y) => x.sev - y.sev);
+}
+function adoptTrend(tr){
+  if (!tr || !tr.length) return '';
+  const cur = tr[tr.length - 1], prev = tr[tr.length - 2] || {};
+  const bars = (k, col) => { const mx = Math.max(1, ...tr.map(w => w[k])), W = 300, H = 70, bw = W / tr.length;
+    return `<svg viewBox="0 0 ${W} ${H + 16}" style="width:100%;height:auto;display:block">${tr.map((w, i) => { const h = Math.round(w[k] / mx * H);
+      return `<rect x="${(tr.length - 1 - i) * bw + 4}" y="${H - h}" width="${bw - 8}" height="${Math.max(h, 1)}" rx="3" fill="${col}" opacity="${i === tr.length - 1 ? .45 : 1}"><title>${w.week}: ${w[k]}</title></rect>`; }).join('')}
+      <text x="${W - 2}" y="${H + 13}" font-size="10" fill="currentColor" opacity=".55" text-anchor="end">قبل 8 أسابيع</text><text x="2" y="${H + 13}" font-size="10" fill="currentColor" opacity=".55" text-anchor="start">هذا الأسبوع</text></svg>`; };
+  const delta = k => ` <span class="small muted">· الأسبوع الماضي ${prev[k] || 0}</span>`;
+  return `<div class="card"><b class="d" style="font-size:16px">الزخم</b><div class="small muted">هل يزداد الاستعمال أسبوعًا بعد أسبوع؟ (الأسبوع الحالي باهت لأنه لم يكتمل)</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <div class="card" style="background:var(--soft);box-shadow:none;padding:10px"><div class="small muted">زيارات أُغلقت</div><b class="d" style="font-size:22px">${cur.closed}</b>${delta('closed')}${bars('closed', '#16A34A')}</div>
+      <div class="card" style="background:var(--soft);box-shadow:none;padding:10px"><div class="small muted">دروس سُجّلت</div><b class="d" style="font-size:22px">${cur.lessons}</b>${delta('lessons')}${bars('lessons', '#7C3AED')}</div></div></div>`;
+}
+function adoptBody(d){
+  const A = d.adoption || {}, rows = d.schools;
+  const st = Object.fromEntries(rows.map(r => [r.code, adoptStage(A[r.code])]));
+  const acts = adoptActions(rows, A);
+  const sevCol = ['var(--bad)', 'var(--amber)', 'var(--v600)'];
+  const actH = acts.length ? acts.map(x => `<div class="act-r" style="border-inline-start:4px solid ${sevCol[x.sev]}"><b class="d">${esc(x.what)} <span class="chip">${x.m.length}</span></b>
+      <div class="small" style="color:var(--v700);margin:2px 0 6px">← ${esc(x.todo)}</div>
+      <div class="row" style="gap:6px">${x.m.map(r => `<button class="chip" style="border:0" data-act="enterSchool" data-s="${esc(r.code)}">${esc(r.name)}</button>`).join('')}</div></div>`).join('')
+    : '<div class="small muted">لا شيء عاجل هذا الأسبوع 👍</div>';
+  const n = rows.length, has = f => rows.filter(r => f(A[r.code] || {})).length;
+  const fun = [['حسابات مفعّلة', has(a => a.asstIn)], ['المعلمون مُدخلون', has(a => a.tch)], ['تطبيق المعلم مفعّل', has(a => a.tchApp)],
+    ['زيارات بدأت', has(a => a.closed || a.open)], ['زيارات أُغلقت', has(a => a.closed)], ['سجل الدروس نشط', has(a => a.lessons)], ['الرزنامة مستعملة', has(a => a.plans)]];
+  const funH = fun.map(([l, v]) => `<div class="fun-r"><span>${l}</span><div class="bar"><i style="width:${n ? v / n * 100 : 0}%"></i></div><b class="d">${v}<small>/${n}</small></b></div>`).join('');
+  const list = rows.slice().sort((x, y) => ADOPT_ORDER[st[x.code]] - ADOPT_ORDER[st[y.code]] || ((A[y.code] || {}).tch || 0) - ((A[x.code] || {}).tch || 0));
+  const pctCell = (v, t) => { if (!t) return '<td class="muted">—</td>'; const p = v / t, c = p >= .7 ? 'var(--ok)' : p >= .3 ? 'var(--amber)' : 'var(--bad)'; return `<td><span class="dt" style="background:${c}"></span>${Math.round(p * 100)}%</td>`; };
+  const trs = list.map(r => { const a = A[r.code] || {}, s = st[r.code], ds = daysAgo(a.lastSeen);
+    return `<tr class="click" data-act="enterSchool" data-s="${esc(r.code)}"><td class="nm"><span class="dt" style="background:${ADOPT[s][1]}"></span><b>${esc(r.name.replace(' القرآنية', ''))}</b>
+        <small>${a.asstIn ? '' : '<span style="color:var(--bad)">المساعد لم يدخل · </span>'}${a.tchApp ? 'دروس الأسبوع ' + (a.lessons7 || 0) : ''}</small></td>
+      <td>${a.tch || '<span style="color:var(--bad)">0</span>'}</td>${pctCell(a.tchApp || 0, a.tch)}
+      <td>${a.closed || 0}<small class="muted">/${a.open || 0}</small></td>
+      <td style="${ds !== null && ds >= 7 ? 'color:var(--bad)' : ''}">${ds === null ? '—' : ds === 0 ? 'اليوم' : ds + 'ي'}</td></tr>`; }).join('');
+  return `<div class="card"><b class="d" style="font-size:16px">ماذا أفعل هذا الأسبوع؟</b><div class="small muted" style="margin-bottom:8px">مستخرجة تلقائيًا من البيانات، الأهم أولًا · اضغط مدرسة لتدخلها</div>${actH}</div>
+    <div class="card"><b class="d" style="font-size:16px">مسار التطبيق</b><div class="small muted" style="margin-bottom:8px">كم مدرسة وصلت إلى كل مرحلة</div>${funH}</div>
+    ${adoptTrend(d.trend)}
+    <div class="card" style="padding:14px 10px"><b class="d" style="font-size:16px;padding:0 4px">المدارس مرحلةً مرحلة</b><div class="small muted" style="padding:0 4px">مرتبة من الأحوج إلى المتابعة</div>
+      <div class="row" style="gap:12px;margin:8px 4px">${Object.entries(ADOPT).map(([k, [l, c]]) => `<span class="small"><span class="dt" style="background:${c}"></span>${l}</span>`).join('')}</div>
+      <div class="tbl-wrap"><table class="tbl adopt-t"><thead><tr><th style="text-align:right">المدرسة</th><th>معلمون</th><th>في تطبيقهم</th><th>زيارات<br><small>مغلقة/مفتوحة</small></th><th>آخر<br>نشاط</th></tr></thead><tbody>${trs}</tbody></table></div></div>
+    <div class="small muted">«تعمل»: زيارة مغلقة على الأقل، ونصف المعلمين أو أكثر في تطبيقهم، ودروس مسجلة · «تعمل جزئيًا»: زيارات مغلقة دون الشرطين الآخرين · «في البداية»: لا زيارة مغلقة بعد · «متوقفة»: لا معلمين ولا زيارات. آخر نشاط = آخر دخول للمدير أو المساعد.</div>`;
+}
+
+/** تبويب الجودة: التقديرات والأبعاد */
+function qualityAxes(d){
+    const gt = d.grades.reduce((a, g) => a + g.n, 0) || 1;
+    const ax = d.axes.filter(a => a.pct != null);
+    const rank = ax.slice().sort((a, b) => b.pct - a.pct), top = new Set(rank.slice(0, 3).map(a => a.id)), low = new Set(rank.slice(-3).map(a => a.id));
+    let last = '';
+    return `<div class="sec-t" style="margin-top:22px">توزيع التقديرات <span class="small muted" style="font-weight:400">(الزيارات المكتملة)</span></div>
+      <div class="card stack" style="gap:10px">${d.grades.map(g => `<div><div class="spread small"><span>${esc(g.label)}</span><b>${g.n} · ${Math.round(100 * g.n / gt)}%</b></div><div class="bar"><i style="width:${100 * g.n / gt}%"></i></div></div>`).join('')}</div>
+      <div class="sec-t" style="margin-top:18px">الأبعاد على مستوى الشبكة</div>
+      ${ax.length ? `<div class="card stack" style="gap:10px">${d.axes.map(a => { const head = a.section !== last ? `<div class="small muted d" style="margin-top:6px">${esc(last = a.section)}</div>` : '';
+        return head + (a.pct == null ? `<div class="spread small muted"><span>${esc(a.name)}</span><span>—</span></div>`
+          : `<div><div class="spread small"><span>${esc(a.name)} ${top.has(a.id) ? '<span class="chip ok" style="padding:0 7px">الأقوى</span>' : low.has(a.id) ? '<span class="chip bad" style="padding:0 7px">الأضعف</span>' : ''}</span><b style="color:${scoreColor(a.pct)}">${a.pct}%</b></div><div class="bar"><i style="width:${a.pct}%;background:${scoreColor(a.pct)}"></i></div></div>`); }).join('')}</div>
+        <div class="small muted">النسبة: متوسط علامات بنود البعد في كل الزيارات المكتملة، مقيسة على سلّم التقييم.</div>` : emptyBox('لا توجد زيارات مكتملة بعد')}`;
+  }
 function viewNetwork(){
-  const d = S.netOv, tab = S.netTab || 'schools';
+  const d = S.netOv, tab = ['adopt', 'coords', 'quality'].includes(S.netTab) ? S.netTab : 'adopt';
   const kpi = (n, l, cls) => `<div class="glass kpi${cls ? ' ' + cls : ''}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
   const mount = () => {
     if (S.netOvAt && Date.now() - S.netOvAt < 60000) return;
@@ -1029,9 +1119,10 @@ function viewNetwork(){
     body: '<div class="sk" style="height:120px"></div><div class="sk" style="height:220px;margin-top:12px"></div>', mount };
   const rows = d.schools, T = netSum(rows), pct = T.planned ? Math.round(100 * T.done / T.planned) : 0;
   const flagged = rows.filter(r => netFlags(r).length);
-  const tabs = `<div class="tabs no-print">${[['schools', 'المدارس'], ['coords', 'المنسقون'], ['axes', 'الأبعاد والتقديرات']].map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="netTab" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs no-print">${[['adopt', 'التطبيق'], ['coords', 'المنسقون'], ['quality', 'الجودة']].map(([k, l]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="netTab" data-k="${k}">${l}</button>`).join('')}</div>`;
   let body;
-  if (tab === 'schools'){
+  if (tab === 'adopt') body = adoptBody(d);
+  else if (tab === 'quality'){
     const sk = S.netSort || 'pct', list = rows.slice().sort(NET_SORT[sk][1]);
     body = `${flagged.length ? `<div class="sec-t" style="color:var(--bad)">تحتاج متابعة <span class="chip bad">${flagged.length}</span></div>
       <div class="stack">${flagged.map(r => `<div class="slot click" data-act="enterSchool" data-s="${esc(r.code)}"><div class="b"><b class="d">${esc(r.name)}</b>
@@ -1044,7 +1135,7 @@ function viewNetwork(){
           <div class="bar" style="margin:6px 0 4px"><i style="width:${pctOf(r)}%"></i></div>
           <div class="small muted">${r.done}/${r.planned} زيارة · ${pctOf(r)}% · ${r.supervisors} مساعد بيداغوجي · ${r.teachers} معلم${r.lastVisit ? ' · آخر زيارة ' + esc(dm(r.lastVisit)) : ''}</div>
           ${r.lateSubjects || r.plansMissed ? `<div class="row" style="gap:6px;margin-top:4px">${r.lateSubjects ? `<span class="chip bad">${r.lateSubjects} مادة متأخرة</span>` : ''}${r.plansMissed ? `<span class="chip bad">${r.plansMissed} موعدًا فات</span>` : ''}</div>` : ''}</div></div>`).join('')}</div>
-      <div class="small muted">اضغط على مدرسة لتراها كما يراها مديرها.</div>`;
+      <div class="small muted">اضغط على مدرسة لتراها كما يراها مديرها.</div>` + qualityAxes(d);
   } else if (tab === 'coords'){
     const byCode = Object.fromEntries(rows.map(r => [r.code, r]));
     const covered = new Set(d.coordinators.flatMap(c => c.schools));
@@ -1058,24 +1149,15 @@ function viewNetwork(){
         <div class="row" style="gap:6px">${g.rows.map(r => `<button class="chip ${netFlags(r).length ? 'bad' : ''}" style="border:0" data-act="enterSchool" data-s="${esc(r.code)}">${esc(r.name)} · ${pctOf(r)}%</button>`).join('')}</div></div>`; }).join('')
       : emptyBox('لا يوجد منسقون بعد');
     body = `<div class="small muted">مدرسة يتابعها منسقان تظهر تحت الاثنين، وتُحسب مرة واحدة في مجموع الشبكة.</div><div class="stack" style="margin-top:10px">${body}</div>`;
-  } else {
-    const gt = d.grades.reduce((a, g) => a + g.n, 0) || 1;
-    const ax = d.axes.filter(a => a.pct != null);
-    const rank = ax.slice().sort((a, b) => b.pct - a.pct), top = new Set(rank.slice(0, 3).map(a => a.id)), low = new Set(rank.slice(-3).map(a => a.id));
-    let last = '';
-    body = `<div class="sec-t">توزيع التقديرات <span class="small muted" style="font-weight:400">(الزيارات المكتملة)</span></div>
-      <div class="card stack" style="gap:10px">${d.grades.map(g => `<div><div class="spread small"><span>${esc(g.label)}</span><b>${g.n} · ${Math.round(100 * g.n / gt)}%</b></div><div class="bar"><i style="width:${100 * g.n / gt}%"></i></div></div>`).join('')}</div>
-      <div class="sec-t" style="margin-top:18px">الأبعاد على مستوى الشبكة</div>
-      ${ax.length ? `<div class="card stack" style="gap:10px">${d.axes.map(a => { const head = a.section !== last ? `<div class="small muted d" style="margin-top:6px">${esc(last = a.section)}</div>` : '';
-        return head + (a.pct == null ? `<div class="spread small muted"><span>${esc(a.name)}</span><span>—</span></div>`
-          : `<div><div class="spread small"><span>${esc(a.name)} ${top.has(a.id) ? '<span class="chip ok" style="padding:0 7px">الأقوى</span>' : low.has(a.id) ? '<span class="chip bad" style="padding:0 7px">الأضعف</span>' : ''}</span><b style="color:${scoreColor(a.pct)}">${a.pct}%</b></div><div class="bar"><i style="width:${a.pct}%;background:${scoreColor(a.pct)}"></i></div></div>`); }).join('')}</div>
-        <div class="small muted">النسبة: متوسط علامات بنود البعد في كل الزيارات المكتملة، مقيسة على سلّم التقييم.</div>` : emptyBox('لا توجد زيارات مكتملة بعد')}`;
   }
   return {
-    hero: `<div class="spread" style="margin-top:6px"><h1 style="margin:0">لوحة الإدارة العامة</h1><button class="back no-print" data-act="print">${IC.print} طباعة</button></div>
+    hero: `<div class="spread" style="margin-top:6px"><h1 style="margin:0">${tab === 'adopt' ? 'هل يُطبَّق البرنامج؟' : 'لوحة الإدارة العامة'}</h1><button class="back no-print" data-act="print">${IC.print} طباعة</button></div>
       <div class="sub">${esc(S.auth.name || '')}</div>
-      <div class="kpis" style="grid-template-columns:repeat(2,1fr)">${kpi(T.schools, 'مدرسة') + kpi(T.teachers, `معلمًا · ${T.supervisors} مساعد بيداغوجي`)
-        + kpi(`${T.done} <small>/ ${T.planned}</small>`, `زيارة مكتملة · ${pct}%`, 'accent') + kpi(T.avg ?? '—', 'متوسط النتائج')}</div>`,
+      ${tab === 'quality' ? `<div class="kpis" style="grid-template-columns:repeat(2,1fr)">${kpi(T.schools, 'مدرسة') + kpi(T.teachers, `معلمًا · ${T.supervisors} مساعد بيداغوجي`)
+        + kpi(`${T.done} <small>/ ${T.planned}</small>`, `زيارة مكتملة · ${pct}%`, 'accent') + kpi(T.avg ?? '—', 'متوسط النتائج')}</div>`
+      : (() => { const cnt = { stop: 0, start: 0, part: 0, ok: 0 }; rows.forEach(r => cnt[adoptStage((d.adoption || {})[r.code])]++);
+          return `<div style="display:flex;align-items:flex-end;gap:12px;margin-top:14px"><b style="font:800 56px/1 Changa">${cnt.ok}</b><span style="opacity:.9;line-height:1.5;padding-bottom:6px">مدارس يعمل فيها البرنامج بالكامل<br>من أصل ${rows.length}</span></div>
+            <div class="kpis" style="grid-template-columns:repeat(4,1fr)">${['ok', 'part', 'start', 'stop'].map(k => `<div class="glass kpi"><i style="display:block;height:4px;width:24px;border-radius:2px;background:${ADOPT[k][1]};margin-bottom:6px"></i><div class="n">${cnt[k]}</div><div class="l">${ADOPT[k][0]}</div></div>`).join('')}</div>`; })()}`,
     body: `<div class="stack">${tabs}${body}
       <div class="card stack no-print" style="margin-top:18px"><div class="spread" style="gap:12px"><div><b class="d">شعار المؤسسة</b><div class="small muted">يظهر في رأس كل الأوراق المطبوعة في جميع المدارس</div></div>
         <img src="${orgLogoSrc()}" alt="" style="height:46px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px"></div>
