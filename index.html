@@ -566,7 +566,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.12.0';
+const VERSION = '5.12.1';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1151,7 +1151,7 @@ function viewNetwork(){
     body = `<div class="small muted">مدرسة يتابعها منسقان تظهر تحت الاثنين، وتُحسب مرة واحدة في مجموع الشبكة.</div><div class="stack" style="margin-top:10px">${body}</div>`;
   }
   return {
-    hero: `<div class="spread" style="margin-top:6px"><h1 style="margin:0">${tab === 'adopt' ? 'هل يُطبَّق البرنامج؟' : 'لوحة الإدارة العامة'}</h1><button class="back no-print" data-act="print">${IC.print} طباعة</button></div>
+    hero: `<div class="spread" style="margin-top:6px"><h1 style="margin:0">لوحة الإدارة العامة</h1><button class="back no-print" data-act="print">${IC.print} طباعة</button></div>
       <div class="sub">${esc(S.auth.name || '')}</div>
       ${tab === 'quality' ? `<div class="kpis" style="grid-template-columns:repeat(2,1fr)">${kpi(T.schools, 'مدرسة') + kpi(T.teachers, `معلمًا · ${T.supervisors} مساعد بيداغوجي`)
         + kpi(`${T.done} <small>/ ${T.planned}</small>`, `زيارة مكتملة · ${pct}%`, 'accent') + kpi(T.avg ?? '—', 'متوسط النتائج')}</div>`
