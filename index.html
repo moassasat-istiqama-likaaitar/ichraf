@@ -358,6 +358,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 .adopt-t th:first-child,.adopt-t td.nm{width:44%;text-align:right} .adopt-t td.nm b{font-weight:600;display:inline-block;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .adopt-t td.nm small{display:block;font-size:10.5px;color:var(--muted);padding-inline-start:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adopt-t tr.click{cursor:pointer}
+.adopt-t thead th{position:sticky;top:0;z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line)}
+.kpi-btn{font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%} .kpi-btn:active{transform:scale(.97)}
+.ad-li{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 4px;font:inherit;color:inherit;cursor:pointer}
+.ad-li b{display:block;font-weight:600} .ad-li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .cal-day{border:1px solid var(--line);border-radius:18px;padding:10px;background:var(--card)}
 .cal-day.today{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber-l)}
 .cal-day .stack{gap:8px}
@@ -566,7 +570,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.12.1';
+const VERSION = '5.13.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1036,6 +1040,28 @@ function adoptStage(a){
   if (a.tchApp < a.tch * .5 || !a.lessons) return 'part';
   return 'ok';
 }
+/** سبب حالة المدرسة في سطر واحد (لنافذة المدارس) */
+function adoptReason(a){
+  a = a || {}; const r = [], ds = daysAgo(a.lastSeen);
+  if (!a.asstIn) r.push('لم يدخل أي مساعد بعد');
+  else if (!a.tch) r.push('المساعد دخل · لا معلمين');
+  if (a.tch && !a.closed) r.push(a.open ? `${a.open} زيارة مفتوحة · لا زيارة مغلقة` : 'لم تبدأ الزيارات');
+  if (a.closed){
+    r.push(`${a.closed} زيارة مغلقة`);
+    if (a.tch) r.push(`تطبيق المعلم ${Math.round(100 * (a.tchApp || 0) / a.tch)}%`);
+    r.push(a.lessons ? `دروس الأسبوع ${a.lessons7 || 0}` : 'لا دروس مسجّلة');
+  }
+  if (ds !== null && ds >= 7) r.push(`آخر نشاط قبل ${ds} يومًا`);
+  return r.join(' · ');
+}
+function adoptListSheet(k){
+  const d = S.netOv; if (!d) return;
+  const A = d.adoption || {}, list = d.schools.filter(r => adoptStage(A[r.code]) === k);
+  sheet(`<h3 style="margin:0 0 4px;display:flex;align-items:center;gap:8px"><span class="dt" style="background:${ADOPT[k][1]};width:10px;height:10px"></span>${ADOPT[k][0]} · ${list.length} ${list.length > 2 && list.length < 11 ? 'مدارس' : 'مدرسة'}</h3>
+    <div class="stack" style="gap:0;margin-top:8px">${list.length ? list.map(r => `<button class="ad-li" data-s="${esc(r.code)}"><b>${esc(r.name.replace(' القرآنية', ''))}</b><small>${esc(adoptReason(A[r.code]))}</small></button>`).join('') : emptyBox('لا توجد مدارس في هذه الحالة')}</div>
+    <button class="btn btn-g btn-block" data-close style="margin-top:12px">إغلاق</button>`,
+    (sh, close) => sh.querySelectorAll('.ad-li').forEach(b => b.onclick = () => { close(); buzz(); enterSchool(b.dataset.s); }));
+}
 /** أفعال الأسبوع: مشكلة واحدة في كل سطر، ومعها مدارسها والفعل المقترح */
 function adoptActions(rows, A){
   const L = [];
@@ -1088,7 +1114,7 @@ function adoptBody(d){
     ${adoptTrend(d.trend)}
     <div class="card" style="padding:14px 10px"><b class="d" style="font-size:16px;padding:0 4px">المدارس مرحلةً مرحلة</b><div class="small muted" style="padding:0 4px">مرتبة من الأحوج إلى المتابعة</div>
       <div class="row" style="gap:12px;margin:8px 4px">${Object.entries(ADOPT).map(([k, [l, c]]) => `<span class="small"><span class="dt" style="background:${c}"></span>${l}</span>`).join('')}</div>
-      <div class="tbl-wrap"><table class="tbl adopt-t"><thead><tr><th style="text-align:right">المدرسة</th><th>معلمون</th><th>في تطبيقهم</th><th>زيارات<br><small>مغلقة/مفتوحة</small></th><th>آخر<br>نشاط</th></tr></thead><tbody>${trs}</tbody></table></div></div>
+      <div><table class="tbl adopt-t"><thead><tr><th style="text-align:right">المدرسة</th><th>معلمون</th><th>في تطبيقهم</th><th>زيارات<br><small>مغلقة/مفتوحة</small></th><th>آخر<br>نشاط</th></tr></thead><tbody>${trs}</tbody></table></div></div>
     <div class="small muted">«تعمل»: زيارة مغلقة على الأقل، ونصف المعلمين أو أكثر في تطبيقهم، ودروس مسجلة · «تعمل جزئيًا»: زيارات مغلقة دون الشرطين الآخرين · «في البداية»: لا زيارة مغلقة بعد · «متوقفة»: لا معلمين ولا زيارات. آخر نشاط = آخر دخول للمدير أو المساعد.</div>`;
 }
 
@@ -1157,11 +1183,8 @@ function viewNetwork(){
         + kpi(`${T.done} <small>/ ${T.planned}</small>`, `زيارة مكتملة · ${pct}%`, 'accent') + kpi(T.avg ?? '—', 'متوسط النتائج')}</div>`
       : (() => { const cnt = { stop: 0, start: 0, part: 0, ok: 0 }; rows.forEach(r => cnt[adoptStage((d.adoption || {})[r.code])]++);
           return `<div style="display:flex;align-items:flex-end;gap:12px;margin-top:14px"><b style="font:800 56px/1 Changa">${cnt.ok}</b><span style="opacity:.9;line-height:1.5;padding-bottom:6px">مدارس يعمل فيها البرنامج بالكامل<br>من أصل ${rows.length}</span></div>
-            <div class="kpis" style="grid-template-columns:repeat(4,1fr)">${['ok', 'part', 'start', 'stop'].map(k => `<div class="glass kpi"><i style="display:block;height:4px;width:24px;border-radius:2px;background:${ADOPT[k][1]};margin-bottom:6px"></i><div class="n">${cnt[k]}</div><div class="l">${ADOPT[k][0]}</div></div>`).join('')}</div>`; })()}`,
-    body: `<div class="stack">${tabs}${body}
-      <div class="card stack no-print" style="margin-top:18px"><div class="spread" style="gap:12px"><div><b class="d">شعار المؤسسة</b><div class="small muted">يظهر في رأس كل الأوراق المطبوعة في جميع المدارس</div></div>
-        <img src="${orgLogoSrc()}" alt="" style="height:46px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px"></div>
-        <div class="row" style="gap:8px"><button class="btn btn-p" data-act="pickOrgLogo" style="flex:1">${orgLogo() ? 'تغيير الشعار' : 'رفع شعار المؤسسة'}</button>${orgLogo() ? '<button class="btn btn-g" data-act="delOrgLogo">حذف</button>' : ''}</div></div></div>`,
+            <div class="kpis" style="grid-template-columns:repeat(4,1fr)">${['ok', 'part', 'start', 'stop'].map(k => `<button class="glass kpi kpi-btn" data-act="adoptList" data-k="${k}"><i style="display:block;height:4px;width:24px;border-radius:2px;background:${ADOPT[k][1]};margin-bottom:6px"></i><div class="n">${cnt[k]}</div><div class="l">${ADOPT[k][0]} ‹</div></button>`).join('')}</div>`; })()}`,
+    body: `<div class="stack">${tabs}${body}</div>`,
     mount
   };
 }
@@ -1991,6 +2014,9 @@ function viewMe(){
       ${canLogo() ? `<div class="card stack"><div class="spread"><div><b class="d">شعار المدرسة</b><div class="small muted">يظهر في الاستمارات والتقارير المطبوعة مقابل شعار المؤسسة</div></div>
         ${schoolLogo() ? `<img src="${schoolLogo()}" alt="" style="height:52px;max-width:90px;object-fit:contain;border-radius:8px">` : ''}</div>
         <div class="row" style="gap:8px"><button class="btn btn-p" data-act="pickLogo" style="flex:1">${schoolLogo() ? 'تغيير الشعار' : 'رفع الشعار'}</button>${schoolLogo() ? '<button class="btn btn-g" data-act="delLogo">حذف</button>' : ''}</div></div>` : ''}
+      ${isAdmin() ? `<div class="card stack no-print"><div class="spread" style="gap:12px"><div><b class="d">شعار المؤسسة</b><div class="small muted">يظهر في رأس كل الأوراق المطبوعة في جميع المدارس</div></div>
+        <img src="${orgLogoSrc()}" alt="" style="height:46px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px"></div>
+        <div class="row" style="gap:8px"><button class="btn btn-p" data-act="pickOrgLogo" style="flex:1">${orgLogo() ? 'تغيير الشعار' : 'رفع شعار المؤسسة'}</button>${orgLogo() ? '<button class="btn btn-g" data-act="delOrgLogo">حذف</button>' : ''}</div></div>` : ''}
       ${standalone ? '' : `<div class="card stack"><b class="d">ثبّت التطبيق على هاتفك</b>
         <div class="small muted">${ios ? 'في Safari: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».' : 'يفتح كتطبيق مستقل بملء الشاشة، ويعمل أسرع.'}</div>
         ${ios ? '' : '<button class="btn btn-p" data-act="install">تثبيت التطبيق</button>'}</div>`}
@@ -3712,6 +3738,7 @@ const ACT = {
     catch (e) { toast(e.message, true); }
   },
   netTab: el => { S.netTab = el.dataset.k; render(true); },
+  adoptList: el => { buzz(); adoptListSheet(el.dataset.k); },
   netSort: el => { S.netSort = el.dataset.k; render(true); },
   calSup: el => { S.cal.sup = el.dataset.k; render(true); },
   calMode: el => { S.cal.mode = el.dataset.k; LS.set('ishraf.calMode', S.cal.mode); if (S.cal.mode === 'month') S.cal.day = S.cal.at; render(true); },
