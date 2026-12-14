@@ -358,6 +358,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 .adopt-t th:first-child,.adopt-t td.nm{width:44%;text-align:right} .adopt-t td.nm b{font-weight:600;display:inline-block;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .adopt-t td.nm small{display:block;font-size:10.5px;color:var(--muted);padding-inline-start:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adopt-t tr.click{cursor:pointer}
+.trs button.tk{opacity:.5;border-style:dashed} .trs button small{font-size:11px;opacity:.85}
 .adopt-t thead th{position:sticky;top:0;z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line)}
 .kpi-btn{font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%} .kpi-btn:active{transform:scale(.97)}
 .ad-li{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 4px;font:inherit;color:inherit;cursor:pointer}
@@ -570,7 +571,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.13.0';
+const VERSION = '5.14.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -2553,22 +2554,38 @@ function teacherSheet(t, openSec, locked){
     };
     ['role', 'vo', 'sup'].forEach(n => { const s = m.querySelector(`[data-seg="${n}"]`); if (s) s.dataset.req = 1; });
     m.querySelector('[data-seg="ngr"]').dataset.req = 1;
+    const moves = new Set();   // مواد تُنقل إلى هذا المعلم من معلم آخر عند الحفظ
+    const tkn = (c, sj) => takenBy(c.level, c.group, sj, t.id);
     const drawCls = () => {
-      m.querySelector('#tCls').innerHTML = cls.length ? cls.map((c, i) => `<div class="card" style="box-shadow:none;padding:10px 12px">
+      m.querySelector('#tCls').innerHTML = cls.length ? cls.map((c, i) => { const tk = Object.keys(P.levels[c.level] || {}).filter(sj => tkn(c, sj) && !moves.has(mvKey(c.level, c.group, sj)));
+        const own = [...new Set(tk.map(sj => tkn(c, sj).teacher))];
+        return `<div class="card" style="box-shadow:none;padding:10px 12px">
         <div class="spread"><b class="d">${esc(c.level)} ${esc(c.group)}${c.tag ? ' (' + esc(c.tag) + ')' : ''}</b><button type="button" class="chip bad" data-rmc="${i}" style="border:0">حذف القسم ✕</button></div>
         <div class="row small" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="${c.tag ? 'muted' : ''}" style="${c.tag ? '' : 'color:var(--bad);font-weight:600'}">معرّف القسم 2 *</span><div class="seg" data-tgs="${i}">${TAGS.map(([k, n]) => `<button type="button" data-val="${k}" class="${c.tag === k ? 'on' : ''}" style="min-height:34px;padding:4px 12px">${k} · ${n}</button>`).join('')}</div></div>
-        <div class="trs" style="margin-top:8px">${Object.keys(P.levels[c.level] || {}).map(sj => `<button type="button" data-ci="${i}" data-sj="${esc(sj)}" class="${c.subs.includes(sj) ? 'on' : ''}">${esc(sj)}</button>`).join('')}</div></div>`).join('')
+        ${own.length ? `<div class="small" style="margin-top:8px;padding:6px 10px;border-radius:10px;background:var(--v50)">ℹ في هذا القسم: ${own.map(id => { const o = teacher(id); return tk.filter(sj => tkn(c, sj).teacher === id).map(esc).join('، ') + ' ← عند ' + esc(o ? shortName(tName(o)) : 'معلم آخر'); }).join(' · ')}<br><span class="muted">اضغط على مادة باهتة لنقلها إلى هذا المعلم.</span></div>` : ''}
+        <div class="trs" style="margin-top:8px">${Object.keys(P.levels[c.level] || {}).map(sj => { const o = tkn(c, sj), mv = moves.has(mvKey(c.level, c.group, sj));
+          return o && !mv ? `<button type="button" data-ci="${i}" data-sj="${esc(sj)}" class="tk">${esc(sj)} <small>· ${esc(shortName(tName(teacher(o.teacher) || {})) || 'آخر')}</small></button>`
+            : `<button type="button" data-ci="${i}" data-sj="${esc(sj)}" class="${c.subs.includes(sj) ? 'on' : ''}">${esc(sj)}${mv ? ' <small>← نقل</small>' : ''}</button>`; }).join('')}</div></div>`; }).join('')
         : '<div class="small muted">لم يُضف أي قسم بعد.</div>';
       m.querySelectorAll('[data-rmc]').forEach(b => b.onclick = () => { cls.splice(Number(b.dataset.rmc), 1); drawCls(); });
       m.querySelectorAll('[data-tgs] button').forEach(b => b.onclick = () => { cls[Number(b.parentNode.dataset.tgs)].tag = b.dataset.val; drawCls(); });
-      m.querySelectorAll('[data-sj]').forEach(b => b.onclick = () => { const c = cls[Number(b.dataset.ci)], sj = b.dataset.sj; c.subs = c.subs.includes(sj) ? c.subs.filter(x => x !== sj) : c.subs.concat([sj]); buzz(5); drawCls(); });
+      m.querySelectorAll('[data-sj]').forEach(b => b.onclick = async () => {
+        const c = cls[Number(b.dataset.ci)], sj = b.dataset.sj, k = mvKey(c.level, c.group, sj), o = tkn(c, sj);
+        if (c.subs.includes(sj)){ c.subs = c.subs.filter(x => x !== sj); moves.delete(k); buzz(5); return drawCls(); }
+        if (o && !moves.has(k)){
+          const nm = [m.querySelector('#tFirst').value.trim(), m.querySelector('#tLast').value.trim()].filter(Boolean).join(' ') || 'هذا المعلم';
+          if (!await confirmMove(c.level, c.group, sj, teacher(o.teacher), nm)) return;
+          moves.add(k);
+        }
+        c.subs = c.subs.concat([sj]); buzz(5); drawCls();
+      });
     };
     drawCls(); accUpd();
     m.querySelector('#tAddB').onclick = () => {
       const lvl = segVal(m, 'nlv'), g = segVal(m, 'ngr') || 'أ';
       if (!lvl) return toast('اختر المستوى أولًا', true);
       if (cls.some(c => c.level === lvl && c.group === g)) return toast('هذا القسم مضاف', true);
-      cls.push({ level: lvl, group: g, tag: tagOf(lvl, g), subs: defaultSubs(P, lvl, segVal(m, 'role') || t.role) });
+      cls.push({ level: lvl, group: g, tag: tagOf(lvl, g), subs: defaultSubs(P, lvl, segVal(m, 'role') || t.role).filter(sj => !takenBy(lvl, g, sj, t.id)) });
       m.querySelectorAll('[data-seg="nlv"] button').forEach(b => b.classList.remove('on'));
       buzz(10); drawCls();
     };
@@ -2579,12 +2596,13 @@ function teacherSheet(t, openSec, locked){
       const teaching = [].concat(...cls.map(c => c.subs.map(sj => ({ level: c.level, group: c.group, subject: sj, tag: c.tag || '' }))));
       if (cls.some(c => !c.subs.length)) { openAcc(3); return toast('كل قسم يحتاج مادة واحدة على الأقل، أو احذف القسم', true); }
       if (cls.some(c => !c.tag)) { if (!m.querySelector('[data-acc="3"]').classList.contains('open')) openAcc(3); return toast('اختر معرّف القسم 2 لكل قسم: ذ ذكور أو إ إناث أو م مختلط', true); }
-      const taken = (B().assignments || []).find(a => a.teacher !== t.id && teaching.some(x => x.level === a.level && x.group === a.group && x.subject === a.subject));
+      const taken = (B().assignments || []).find(a => a.teacher !== t.id && !moves.has(mvKey(a.level, a.group, a.subject)) && teaching.some(x => x.level === a.level && x.group === a.group && x.subject === a.subject));
       if (taken){ const ot = teacher(taken.teacher); return toast(`${taken.subject} في ${taken.level} ${taken.group} مسندة إلى ${ot ? tName(ot) : 'معلم آخر'}`, true); }
       const levels = [...new Set(cls.map(c => c.level))];
       const o = { id: t.id, teaching, last: m.querySelector('#tLast').value.trim(), first: m.querySelector('#tFirst').value.trim(), father: m.querySelector('#tFather').value.trim(), grandfather: m.querySelector('#tGrand').value.trim(),
         role: segVal(m, 'role') || 'قسم', gender: segVal(m, 'gender'), levels, level: levels.join('، '), edu: segVal(m, 'edu'),
         experience: yi.value.trim() === '' ? '' : Number(yi.value), visitsOverride: segVal(m, 'vo') === 'تلقائي' ? '' : segVal(m, 'vo') };
+      { const tr = teaching.filter(x => moves.has(mvKey(x.level, x.group, x.subject))).map(x => ({ level: x.level, group: x.group, subject: x.subject })); if (tr.length) o.transfer = tr; }
       { const miss = tMissing(Object.assign({}, o, { id: 'x' }));
         if (miss.length) { if (!m.querySelector('[data-acc="1"]').classList.contains('open')) openAcc(1); return toast('أكمل: ' + miss.join('، '), true); } }
       if (o.experience !== '' && !(o.experience >= 0 && o.experience <= 60)) return toast('سنوات الخبرة غير صحيحة', true);
@@ -2597,6 +2615,15 @@ function teacherSheet(t, openSec, locked){
     };
   }, null, locked);
 }
+/** من يدرّس هذه المادة في هذا القسم غير هذا المعلم (مادة واحدة في القسم = معلم واحد) */
+const takenBy = (lv, g, sj, tid) => (B().assignments || []).find(a => a.teacher !== tid && a.level === lv && a.group === g && a.subject === sj);
+const mvKey = (lv, g, sj) => lv + '|' + g + '|' + sj;
+/** تأكيد نقل مادة من معلم إلى آخر (التقدم في دروسها يبقى للقسم) */
+const confirmMove = (lv, g, sj, owner, toName) => confirmBox('نقل المادة',
+  `«${esc(sj)}» في ${esc(lv)} ${esc(g)} مسندة الآن إلى <b>${esc(owner ? tName(owner) : 'معلم آخر')}</b>.<br>هل تنقلها إلى <b>${esc(toName)}</b>؟<br><span class="small muted">تُنزع منه عند الحفظ، والدروس المسجّلة فيها تبقى للقسم.</span>`, 'نقل المادة');
+/** بعد نجاح النقل: نزع المواد المنقولة من أصحابها السابقين في الذاكرة */
+const applyMoves = (tid, list) => { if (!list || !list.length) return; const ks = new Set(list.map(x => mvKey(x.level, x.group, x.subject)));
+  B().assignments = (B().assignments || []).filter(a => a.teacher === tid || !ks.has(mvKey(a.level, a.group, a.subject))); };
 /** المواد الافتراضية حسب المنصب: القسم كل المواد، القرآن القرآن فقط، المادة كل المواد ما عدا القرآن */
 function defaultSubs(P, level, role){
   const all = Object.keys(P.levels[level] || {}); role = post(role);
@@ -2619,6 +2646,7 @@ function saveTeacherOptimistic(o, before){
     if (visible(nt)) B().teachers[i] = nt; else B().teachers.splice(i, 1);
     const prevA = (B().assignments || []).slice();
     if (o.teaching) B().assignments = prevA.filter(a => a.teacher !== o.id).concat(o.teaching.map(a => Object.assign({ teacher: o.id }, a)));
+    applyMoves(o.id, o.transfer);
     render(true); persist(); toast('تم الحفظ');
     enqueue({ action: 'saveTeacher', payload: { teacher: o },
       onOk: r => { const j = B().teachers.findIndex(x => x.id === r.id); if (j >= 0) B().teachers[j] = r; if (r.classTags) B().classTags = r.classTags; },
@@ -2627,13 +2655,15 @@ function saveTeacherOptimistic(o, before){
     const tmp = 'tmp' + Date.now();
     const nt = localTeacher(Object.assign({}, o, { id: tmp }));
     B().teachers.push(nt);
-    B().assignments = (B().assignments || []).concat((o.teaching || []).map(a => Object.assign({ teacher: tmp }, a)));
+    const prevA = (B().assignments || []).slice();
+    B().assignments = prevA.concat((o.teaching || []).map(a => Object.assign({ teacher: tmp }, a)));
+    applyMoves(tmp, o.transfer);
     render(true); persist(); toast('أُضيف ' + tName(nt));
     enqueue({ action: 'saveTeacher', payload: { teacher: Object.assign({}, o, { id: undefined }) },
       onOk: r => { const j = B().teachers.findIndex(x => x.id === tmp); if (j >= 0) B().teachers[j] = r; if (r.classTags) B().classTags = r.classTags;
         B().assignments = B().assignments.filter(a => a.teacher !== tmp).concat(r.teaching || []);
         if (location.hash === '#/t/' + tmp) location.replace('#/t/' + r.id); else render(true); },
-      onFail: () => { B().teachers = B().teachers.filter(x => x.id !== tmp); B().assignments = B().assignments.filter(a => a.teacher !== tmp); render(true); } });
+      onFail: () => { B().teachers = B().teachers.filter(x => x.id !== tmp); B().assignments = prevA; render(true); } });
   }
 }
 function assignSheet(tid){
@@ -2716,7 +2746,7 @@ function sessionSheet(vid, s){
     <div class="stack">
       <div class="field"><span>اليوم</span><div class="days" id="days">${days.map(d => { const iso = isoDate(d); return `<button type="button" class="day ${iso === isoDate(today) ? 'today' : ''} ${iso === s.date ? 'on' : ''}" data-d="${iso}"><small>${AR_DAYS[d.getDay()]}</small><b>${d.getDate()}</b><small>${AR_MONTHS[d.getMonth()]}</small></button>`; }).join('')}</div>
         <div class="spread" style="margin-top:6px"><div class="small muted" id="dLbl">${esc(fmtDate(s.date))}</div>
-          <label class="btn btn-g" style="position:relative;min-height:36px;font-size:13px;padding:6px 14px">${IC.cal} تاريخ آخر<input type="date" id="dAny" value="${esc(s.date)}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div></div>
+          <button type="button" class="btn btn-g" id="dAnyB" style="min-height:36px;font-size:13px;padding:6px 14px">${IC.cal} تاريخ آخر</button><input type="date" id="dAny" value="${esc(s.date)}" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div></div>
       <div class="field"><span>التوقيت *</span><div class="timepair">
         <button type="button" class="timetile" id="tFrom"><small>من</small><b class="${s.from ? '' : 'empty'}">${esc(s.from || 'اختر الوقت')}</b></button>
         <button type="button" class="timetile" id="tTo"><small>إلى</small><b class="${s.to ? '' : 'empty'}">${esc(s.to || 'اختر الوقت')}</b></button></div></div>
@@ -2731,6 +2761,14 @@ function sessionSheet(vid, s){
     const on = dEl.querySelector('.on'); if (on) setTimeout(() => on.scrollIntoView({ inline: 'center', block: 'nearest' }), 30);
     dEl.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; dEl.querySelectorAll('.day').forEach(x => x.classList.remove('on')); b.classList.add('on'); date = b.dataset.d; m.querySelector('#dLbl').textContent = fmtDate(date); m.querySelector('#dAny').value = date; buzz(5); };
     // أي يوم دون حدود (لمن سجّل زيارته متأخرًا)
+    { const di = m.querySelector('#dAny');
+      m.querySelector('#dAnyB').onclick = () => {
+        try { if (typeof di.showPicker !== 'function') throw 0; di.showPicker(); }
+        catch (_) { // متصفح قديم: حقل تاريخ ظاهر يُختار منه مباشرة
+          Object.assign(di.style, { position: 'static', width: '100%', height: 'auto', opacity: 1, pointerEvents: 'auto', marginTop: '8px', minHeight: '42px', fontSize: '16px' });
+          di.focus(); try { di.click(); } catch (__) {}
+        }
+      }; }
     m.querySelector('#dAny').onchange = e => { const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return; date = v;
       dEl.querySelectorAll('.day').forEach(x => x.classList.toggle('on', x.dataset.d === v)); const o = dEl.querySelector('.on'); if (o) o.scrollIntoView({ inline: 'center', block: 'nearest' });
       m.querySelector('#dLbl').textContent = fmtDate(v); buzz(5); };
@@ -3652,15 +3690,19 @@ function assignEditor(tid){
   let rows = (B().assignments || []).filter(a => a.teacher === tid).map(a => ({ level: a.level, group: a.group, subject: a.subject }));
   const levels = Object.keys(P.levels);
   let lv = '', g = 'أ';
+  const moves = new Set();
   const draw = m => {
     const cls = classesOf(rows);
     m.querySelector('#asCur').innerHTML = cls.length ? cls.map(c => `<div class="card" style="box-shadow:none;padding:10px 12px"><b class="d">${esc(c.level)} ${esc(c.group)}${tagTxt(c.level, c.group)}</b>
       <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.subs.map(a => `<button class="chip v" data-rm="${esc(a.level + '|' + a.group + '|' + a.subject)}" style="border:0">${esc(a.subject)} ✕</button>`).join('')}</div></div>`).join('')
       : '<div class="small muted">لا شيء بعد. اختر المستوى ومعرّف القسم والمواد ثم «إضافة».</div>';
-    m.querySelector('#asSub').innerHTML = lv ? `<span>المواد في ${esc(lv)}</span><div class="trs">${Object.keys(P.levels[lv]).map(s => `<button type="button" data-sj="${esc(s)}" class="${rows.some(a => a.level === lv && a.group === g && a.subject === s) ? 'on' : ''}">${esc(s)}</button>`).join('')}</div>` : '';
-    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { rows = rows.filter(a => a.level + '|' + a.group + '|' + a.subject !== b.dataset.rm); draw(m); });
-    m.querySelectorAll('[data-sj]').forEach(b => b.onclick = () => {
-      const s = b.dataset.sj, has = rows.some(a => a.level === lv && a.group === g && a.subject === s);
+    const tk = lv ? Object.keys(P.levels[lv]).filter(s => takenBy(lv, g, s, tid) && !moves.has(mvKey(lv, g, s))) : [];
+    m.querySelector('#asSub').innerHTML = (lv ? `<span>المواد في ${esc(lv)}</span>${tk.length ? `<div class="small" style="margin:4px 0;padding:6px 10px;border-radius:10px;background:var(--v50)">ℹ في هذا القسم: ${[...new Set(tk.map(s => takenBy(lv, g, s, tid).teacher))].map(id => { const o = teacher(id); return tk.filter(s => takenBy(lv, g, s, tid).teacher === id).map(esc).join('، ') + ' ← عند ' + esc(o ? shortName(tName(o)) : 'معلم آخر'); }).join(' · ')}<br><span class="muted">اضغط على مادة باهتة لنقلها.</span></div>` : ''}<div class="trs">${Object.keys(P.levels[lv]).map(s => tk.includes(s) ? `<button type="button" data-sj="${esc(s)}" class="tk">${esc(s)} <small>· ${esc(shortName(tName(teacher(takenBy(lv, g, s, tid).teacher) || {})) || 'آخر')}</small></button>` : `<button type="button" data-sj="${esc(s)}" class="${rows.some(a => a.level === lv && a.group === g && a.subject === s) ? 'on' : ''}">${esc(s)}${moves.has(mvKey(lv, g, s)) ? ' <small>← نقل</small>' : ''}</button>`).join('')}</div>` : '');
+    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { moves.delete(b.dataset.rm); rows = rows.filter(a => a.level + '|' + a.group + '|' + a.subject !== b.dataset.rm); draw(m); });
+    m.querySelectorAll('[data-sj]').forEach(b => b.onclick = async () => {
+      const s = b.dataset.sj, has = rows.some(a => a.level === lv && a.group === g && a.subject === s), k = mvKey(lv, g, s), o = takenBy(lv, g, s, tid);
+      if (!has && o && !moves.has(k)){ if (!await confirmMove(lv, g, s, teacher(o.teacher), tName(t))) return; moves.add(k); }
+      if (has) moves.delete(k);
       rows = has ? rows.filter(a => !(a.level === lv && a.group === g && a.subject === s)) : rows.concat([{ level: lv, group: g, subject: s }]);
       buzz(5); draw(m);
     });
@@ -3679,8 +3721,10 @@ function assignEditor(tid){
     draw(m);
     m.querySelector('#svA').onclick = async e => {
       try{
-        const r = await busy(e.currentTarget, () => api('saveAssignments', { teacherId: tid, rows }));
+        const transfer = rows.filter(a => moves.has(mvKey(a.level, a.group, a.subject)));
+        const r = await busy(e.currentTarget, () => api('saveAssignments', Object.assign({ teacherId: tid, rows }, transfer.length ? { transfer } : {})));
         B().assignments = (B().assignments || []).filter(a => a.teacher !== tid).concat(r);
+        applyMoves(tid, transfer);
         persist(); close(); render(true); toast('تم الحفظ');
       } catch(err){ toast(err.message, true); }
     };
