@@ -571,7 +571,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.14.1';
+const VERSION = '5.14.2';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1069,8 +1069,8 @@ function adoptActions(rows, A){
   const add = (sev, test, what, todo) => { const m = rows.filter(r => test(A[r.code] || {}, r)); if (m.length) L.push({ sev, m, what: typeof what === 'function' ? what(m) : what, todo }); };
   add(0, a => !a.asst || !a.asstIn, 'لم يدخل أي مساعد بيداغوجي بعد', 'الاتصال بالمدرسة وإرسال بطاقة الدخول، أو تعيين مساعد');
   add(0, a => a.asstIn && !a.tch, 'المساعد دخل، لكنه لم يُدخل المعلمين', 'إرسال نموذج الاستيراد ومتابعة المساعد حتى يُدخلهم');
-  add(0, a => a.tch && daysAgo(a.lastSeen) !== null && daysAgo(a.lastSeen) >= 7, 'لا نشاط منذ أسبوع أو أكثر', 'اتصال مباشر بالمساعد');
-  add(1, a => a.open >= 3 && !a.closed, 'زيارات مفتوحة ولا زيارة مغلقة بعد', 'مرافقة المساعد في إغلاق أول زيارة');
+  add(0, a => a.tch && daysAgo(a.lastSeen) !== null && daysAgo(a.lastSeen) >= 7, 'لا دخول للمدير أو المساعد منذ أسبوع أو أكثر', 'اتصال مباشر بالمساعد');
+  add(1, a => a.open >= 3 && !a.closed, '3 زيارات مفتوحة أو أكثر ولا زيارة مغلقة', 'مرافقة المساعد في إغلاق أول زيارة');
   add(1, a => a.oldestOpen && daysAgo(a.oldestOpen) > 14, 'زيارات مفتوحة منذ أكثر من أسبوعين', 'تذكير المساعد بإكمالها وإغلاقها');
   add(1, a => a.tch && a.tchApp < a.tch * .5, 'أقل من نصف المعلمين فعّلوا تطبيق المعلم', 'توزيع رموز المعلمين (QR) من صفحة المعلمين');
   add(2, a => a.tchApp && !a.lessons7, 'لا دروس سُجّلت هذا الأسبوع', 'تذكير المعلمين بتسجيل دروسهم في «سيرورة الدروس»');
@@ -1084,7 +1084,7 @@ function adoptTrend(tr){
       return `<rect x="${(tr.length - 1 - i) * bw + 4}" y="${H - h}" width="${bw - 8}" height="${Math.max(h, 1)}" rx="3" fill="${col}" opacity="${i === tr.length - 1 ? .45 : 1}"><title>${w.week}: ${w[k]}</title></rect>`; }).join('')}
       <text x="${W - 2}" y="${H + 13}" font-size="10" fill="currentColor" opacity=".55" text-anchor="end">قبل 8 أسابيع</text><text x="2" y="${H + 13}" font-size="10" fill="currentColor" opacity=".55" text-anchor="start">هذا الأسبوع</text></svg>`; };
   const delta = k => ` <span class="small muted">· الأسبوع الماضي ${prev[k] || 0}</span>`;
-  return `<div class="card"><b class="d" style="font-size:16px">الزخم</b><div class="small muted">هل يزداد الاستعمال أسبوعًا بعد أسبوع؟ (الأسبوع الحالي باهت لأنه لم يكتمل)</div>
+  return `<div class="card"><b class="d" style="font-size:16px">الزخم</b><div class="small muted">الاستعمال أسبوعًا بأسبوع. الأسبوع الحالي باهت لأنه لم يكتمل.</div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
       <div class="card" style="background:var(--soft);box-shadow:none;padding:10px"><div class="small muted">زيارات أُغلقت</div><b class="d" style="font-size:22px">${cur.closed}</b>${delta('closed')}${bars('closed', '#16A34A')}</div>
       <div class="card" style="background:var(--soft);box-shadow:none;padding:10px"><div class="small muted">دروس سُجّلت</div><b class="d" style="font-size:22px">${cur.lessons}</b>${delta('lessons')}${bars('lessons', '#7C3AED')}</div></div></div>`;
@@ -1097,7 +1097,7 @@ function adoptBody(d){
   const actH = acts.length ? acts.map(x => `<div class="act-r" style="border-inline-start:4px solid ${sevCol[x.sev]}"><b class="d">${esc(x.what)} <span class="chip">${x.m.length}</span></b>
       <div class="small" style="color:var(--v700);margin:2px 0 6px">← ${esc(x.todo)}</div>
       <div class="row" style="gap:6px">${x.m.map(r => `<button class="chip" style="border:0" data-act="enterSchool" data-s="${esc(r.code)}">${esc(r.name)}</button>`).join('')}</div></div>`).join('')
-    : '<div class="small muted">لا شيء عاجل هذا الأسبوع 👍</div>';
+    : '<div class="small muted">لا شيء عاجل هذا الأسبوع</div>';
   const n = rows.length, has = f => rows.filter(r => f(A[r.code] || {})).length;
   const fun = [['حسابات مفعّلة', has(a => a.asstIn)], ['المعلمون مُدخلون', has(a => a.tch)], ['تطبيق المعلم مفعّل', has(a => a.tchApp)],
     ['زيارات بدأت', has(a => a.closed || a.open)], ['زيارات أُغلقت', has(a => a.closed)], ['سجل الدروس نشط', has(a => a.lessons)], ['الرزنامة مستعملة', has(a => a.plans)]];
@@ -1110,13 +1110,13 @@ function adoptBody(d){
       <td>${a.tch || '<span style="color:var(--bad)">0</span>'}</td>${pctCell(a.tchApp || 0, a.tch)}
       <td>${a.closed || 0}<small class="muted">/${a.open || 0}</small></td>
       <td style="${ds !== null && ds >= 7 ? 'color:var(--bad)' : ''}">${ds === null ? '—' : ds === 0 ? 'اليوم' : ds + 'ي'}</td></tr>`; }).join('');
-  return `<div class="card"><b class="d" style="font-size:16px">ماذا أفعل هذا الأسبوع؟</b><div class="small muted" style="margin-bottom:8px">مستخرجة تلقائيًا من البيانات، الأهم أولًا · اضغط مدرسة لتدخلها</div>${actH}</div>
+  return `<div class="card"><b class="d" style="font-size:16px">ماذا أفعل هذا الأسبوع؟</b><div class="small muted" style="margin-bottom:8px">تُستخرج تلقائيًا من البيانات، الأهم أولًا. اضغط على مدرسة لتدخلها.</div>${actH}</div>
     <div class="card"><b class="d" style="font-size:16px">مسار التطبيق</b><div class="small muted" style="margin-bottom:8px">كم مدرسة وصلت إلى كل مرحلة</div>${funH}</div>
     ${adoptTrend(d.trend)}
-    <div class="card" style="padding:14px 10px"><b class="d" style="font-size:16px;padding:0 4px">المدارس مرحلةً مرحلة</b><div class="small muted" style="padding:0 4px">مرتبة من الأحوج إلى المتابعة</div>
+    <div class="card" style="padding:14px 10px"><b class="d" style="font-size:16px;padding:0 4px">المدارس مرحلةً مرحلة</b><div class="small muted" style="padding:0 4px">مرتبة من الأحوج إلى المتابعة إلى الأفضل</div>
       <div class="row" style="gap:12px;margin:8px 4px">${Object.entries(ADOPT).map(([k, [l, c]]) => `<span class="small"><span class="dt" style="background:${c}"></span>${l}</span>`).join('')}</div>
       <div><table class="tbl adopt-t"><thead><tr><th style="text-align:right">المدرسة</th><th>معلمون</th><th>في تطبيقهم</th><th>زيارات<br><small>مغلقة/مفتوحة</small></th><th>آخر<br>نشاط</th></tr></thead><tbody>${trs}</tbody></table></div></div>
-    <div class="small muted">«تعمل»: زيارة مغلقة على الأقل، ونصف المعلمين أو أكثر في تطبيقهم، ودروس مسجلة · «تعمل جزئيًا»: زيارات مغلقة دون الشرطين الآخرين · «في البداية»: لا زيارة مغلقة بعد · «متوقفة»: لا معلمين ولا زيارات. آخر نشاط = آخر دخول للمدير أو المساعد.</div>`;
+    <div class="small muted">تعمل: زيارة مغلقة على الأقل + نصف المعلمين أو أكثر في تطبيقهم + دروس مسجّلة. · تعمل جزئيًا: زيارات مغلقة دون الشرطين الآخرين. · في البداية: لا زيارة مغلقة بعد. · متوقفة: لا معلمين ولا زيارات. · «آخر نشاط» = آخر دخول للمدير أو المساعد.</div>`;
 }
 
 /** تبويب الجودة: التقديرات والأبعاد */
@@ -1174,7 +1174,7 @@ function viewNetwork(){
         <div class="bar"><i style="width:${p}%"></i></div>
         <div class="small"><b>${t.done}</b> / ${t.planned} زيارة مكتملة · <b>${p}%</b> · متوسط ${t.avg ?? '—'} · ${t.teachers} معلم${t.late ? ` · <span style="color:var(--bad)">${t.late} مادة متأخرة</span>` : ''}${t.missed ? ` · <span style="color:var(--bad)">${t.missed} موعدًا فات</span>` : ''}</div>
         <div class="row" style="gap:6px">${g.rows.map(r => `<button class="chip ${netFlags(r).length ? 'bad' : ''}" style="border:0" data-act="enterSchool" data-s="${esc(r.code)}">${esc(r.name)} · ${pctOf(r)}%</button>`).join('')}</div></div>`; }).join('')
-      : emptyBox('لا يوجد منسقون بعد');
+      : emptyBox('لا يوجد منسقون مفعّلون. تضيفهم في ورقة «المنسقون».');
     body = `<div class="small muted">مدرسة يتابعها منسقان تظهر تحت الاثنين، وتُحسب مرة واحدة في مجموع الشبكة.</div><div class="stack" style="margin-top:10px">${body}</div>`;
   }
   return {
@@ -1225,7 +1225,7 @@ function adminLogin(){
   const go_ = async () => {
     const user = $('#aU').value.trim(), code = $('#aC').value.trim();
     if (!user) return toast('اكتب اسم المستخدم', true);
-    if (!/^\d{6}$/.test(code)) return toast('الرمز من 6 أرقام', true);
+    if (!/^\d{6}$/.test(code)) return toast('اكتب الرمز من 6 أرقام', true);
     try{
       const r = await busy($('#aOk'), () => api('adminLogin', { user, code }));
       S.auth = { school: r.school, user: r.user.id, code: r.code, name: r.user.name, role: r.user.role };
@@ -1441,7 +1441,7 @@ async function renderLogin(){
   } else if (L.step === 'pin' || L.step === 'new1' || L.step === 'new2'){
     const u = L.dir.users.find(x => x.id === L.user) || L.userObj || {};
     const title = L.step === 'pin' ? 'أدخل رمزك' : L.step === 'new1' ? 'اختر رمزك الشخصي' : 'أعد كتابة الرمز للتأكيد';
-    const sub = L.step === 'pin' ? '' : '<div class="banner v" style="margin-top:10px">هذا دخولك الأول. اختر رمزًا من 4 إلى 8 أرقام تحفظه.</div>';
+    const sub = L.step === 'pin' ? '' : '<div class="banner v" style="margin-top:10px">هذا دخولك الأول. اختر رمزًا خاصًا بك من 4 إلى 8 أرقام، واحفظه جيدًا.</div>';
     body = `<div class="pin-top"><span class="ini" style="${avGrad(u.name)}">${esc(initials(u.name))}</span><b class="d" style="font-size:17px">${esc(u.name || '')}</b><span class="muted small">${title}</span></div>${sub}
       <div class="dots" id="dots"></div>
       <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
@@ -1485,11 +1485,11 @@ async function renderLogin(){
         if (L.code === S.auth.code) return fail('اختر رمزًا مختلفًا عن الرمز المؤقت');
         L.newCode = L.code; L.step = 'new2'; renderLogin();
       } else {
-        if (L.code !== L.newCode){ L.step = 'new1'; renderLogin(); return toast('الرمزان غير متطابقين، أعد المحاولة', true); }
+        if (L.code !== L.newCode){ L.step = 'new1'; renderLogin(); return toast('الرمزان مختلفان، أعد كتابتهما', true); }
         try{
           const r = await busy(okBtn, () => api('changeCode', { newCode: L.code }));
           S.auth.code = L.code;
-          toast('تم حفظ رمزك');
+          toast('حُفظ رمزك. ستدخل به من الآن.');
           finishLogin(r.boot);
         } catch(e){ fail(e.message); }
       }
@@ -1564,7 +1564,7 @@ function viewSupervisor(){
     body: `<div class="stack">
       ${planBanners(myPlans())}
       ${(() => { const inc = (isMain() ? B().teachers.filter(t => t.active) : ts).filter(t => tMissing(t).length);
-        return inc.length ? `<div class="banner bad-b">${INCOMPLETE} ${inc.length === 1 ? 'معلم واحد معلوماته ناقصة' : inc.length + ' معلمين معلوماتهم ناقصة'} (اسم الأب أو الجد أو الجنس)${isMain() ? '. افتح صفحة كل معلم عليه نقطة حمراء لإكمالها.' : '. يكملها المساعد الرئيسي.'}</div>` : ''; })()}
+        return inc.length ? `<div class="banner bad-b">${INCOMPLETE} ${inc.length === 1 ? 'معلم واحد معلوماته ناقصة' : inc.length + ' معلمين معلوماتهم ناقصة'}${isMain() ? '. افتح صفحة كل معلم عليه نقطة حمراء لإكمالها.' : '. يكملها المساعد الرئيسي.'}</div>` : ''; })()}
       <div class="spread" style="flex-wrap:wrap;gap:8px"><div class="sec-t" style="margin:0">معلميّ</div>
         <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-g" data-go="#/cal">${IC.cal} الرزنامة</button>${isMain() ? `<button class="btn btn-g" data-act="import">${IC.xls} استيراد</button><button class="btn btn-p" data-act="addTeacher">${IC.plus} معلم</button>` : ''}</div></div>
       <div class="search">${IC.search}<input id="q" placeholder="ابحث باسم المعلم أو المستوى" value="${esc(S.q)}"></div>
@@ -1666,7 +1666,7 @@ function recChips(t, ss){
   const ok = { q: ss.some(s => s.subject === QURAN), l1: nLes > 0, l2: subs.size > 1 };
   const need = recNeeds(t);
   if (need.length < 2) return '';
-  return `<div class="row rec" style="gap:6px;align-items:center"><span class="small muted">التوصية:</span>${need.map(([k, l]) => `<span class="chip ${ok[k] ? 'ok' : ''}">${ok[k] ? '✓' : '○'} ${l}</span>`).join('')}</div>`;
+  return `<div class="row rec" style="gap:6px;align-items:center"><span class="small muted">الحصص الموصى بها في الزيارة:</span>${need.map(([k, l]) => `<span class="chip ${ok[k] ? 'ok' : ''}">${ok[k] ? '✓' : '○'} ${l}</span>`).join('')}</div>`;
 }
 
 /** شارة المعلم: موعد فات / اليوم / القادم */
@@ -1781,7 +1781,7 @@ function planSheet(id){
     <div class="stack">
       <div class="row" style="gap:8px"><span class="chip ${cls}">${lab}${s.on ? ' · ' + esc(fmtDate(s.on)) : ''}</span><b class="d">${esc(fmtDate(p.date))}</b></div>
       <div><div class="small muted d">الحصص المبرمجة</div><div class="row" style="gap:6px;margin-top:4px">${(p.slots || []).map(x => `<span class="chip v">${esc(slotTxt(x))}</span>`).join('')}</div></div>
-      ${p.postponed ? `<div class="banner">أُجّل ${p.postponed === 1 ? 'مرة واحدة' : p.postponed + ' مرات'}${p.reason ? ' · آخر سبب: ' + esc(p.reason) : ''}</div>` : ''}
+      ${p.postponed ? `<div class="banner">أُجّل هذا الموعد ${p.postponed === 1 ? 'مرة واحدة' : p.postponed + ' مرات'}${p.reason ? ' · السبب: ' + esc(p.reason) : ''}</div>` : ''}
       ${p.note ? `<div><div class="small muted d">ملاحظة</div><div>${esc(p.note)}</div></div>` : ''}
       ${seeAll() ? `<div class="small muted">المساعد: ${esc(userName(planSup(p)))}</div>` : ''}
     </div>
@@ -1820,8 +1820,8 @@ function postponeSheet(p){
   let d = '';
   sheet(`<h3>تأجيل موعد ${esc(tName(t))}</h3><div class="small muted" style="margin:-6px 0 12px">الموعد الحالي: ${esc(fmtDate(p.date))}</div>
     <div class="stack">
-      <div class="field"><span>اليوم الجديد *</span>${daysStrip('')}<div class="small muted" id="plDl">اختر يومًا</div></div>
-      <div class="field"><span>سبب التأجيل *</span>${chips('rs', PL_REASONS, '')}<input id="plR" placeholder="أو اكتب السبب" style="margin-top:8px"></div>
+      <div class="field"><span>اليوم الجديد *</span>${daysStrip('')}<div class="small muted" id="plDl">اختر اليوم الجديد</div></div>
+      <div class="field"><span>سبب التأجيل *</span>${chips('rs', PL_REASONS, '')}<input id="plR" placeholder="أو اكتب سببًا آخر" style="margin-top:8px"></div>
     </div>
     <div class="acts"><button class="btn btn-g" data-close>إلغاء</button><button class="btn btn-p" id="plOk">تأجيل</button></div>`,
   (m, close) => {
@@ -1844,7 +1844,7 @@ function postponeSheet(p){
 function planForm(p, preset){
   const edit = !!(p && p.id);
   const mine = B().teachers.filter(canPlanT).sort((a, b) => tName(a).localeCompare(tName(b), 'ar'));
-  if (!edit && !mine.length) return toast('لا يوجد معلمون مسندون إليك', true);
+  if (!edit && !mine.length) return toast('لا يوجد معلمون مسندون إليك. يسندهم المساعد الرئيسي من لوحة المدرسة.', true);
   preset = preset || {};
   let tid = edit ? p.teacher : (preset.teacher || (mine.length === 1 ? mine[0].id : ''));
   let d = edit ? p.date : (preset.date && preset.date >= todayIso() ? preset.date : '');
@@ -1856,7 +1856,7 @@ function planForm(p, preset){
       <div class="field"><span>اليوم *</span>${daysStrip(d)}<div class="small muted" id="plDl">${d ? esc(fmtDate(d)) : 'اختر يومًا'}</div></div>`}
       <div class="field"><span>الحصص التي ستحضرها *</span><div id="plRec" class="small muted" style="margin-bottom:6px"></div><div id="plS" class="stack"></div>
         <button type="button" class="btn btn-g" id="plAdd" style="margin-top:8px;align-self:flex-start">${IC.plus} حصة</button></div>
-      <label class="field"><span>ملاحظة</span><input id="plN" value="${esc(edit ? p.note || '' : '')}" placeholder="اختياري"></label>
+      <label class="field"><span>ملاحظة</span><input id="plN" value="${esc(edit ? p.note || '' : '')}" placeholder="ملاحظة (اختيارية)"></label>
     </div>
     <div class="acts"><button class="btn btn-g" data-close>إلغاء</button><button class="btn btn-p" id="plOk">${edit ? 'حفظ' : IC.plus + ' برمجة'}</button></div>`,
   (m, close) => {
@@ -1866,7 +1866,7 @@ function planForm(p, preset){
       m.querySelector('#plS').innerHTML = slots.map((s, i) => `<div class="row pl-slot" style="gap:8px;flex-wrap:nowrap">
         <div class="seg" style="flex:none">${['قرآن', 'درس'].map(k => `<button type="button" data-i="${i}" data-k="${k}" class="${s.kind === k ? 'on' : ''}">${k}</button>`).join('')}</div>
         ${s.kind === 'درس' ? `<select data-si="${i}" style="flex:1;min-width:0"><option value="">أي مادة</option>${[...new Set(subs.concat(s.subject ? [s.subject] : []))].map(x => `<option ${x === s.subject ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '<span style="flex:1"></span>'}
-        <button type="button" class="ibtn" data-rm="${i}" aria-label="حذف">×</button></div>`).join('') || '<div class="small muted">لا حصص بعد</div>';
+        <button type="button" class="ibtn" data-rm="${i}" aria-label="حذف">×</button></div>`).join('') || '<div class="small muted">لم تُضف أي حصة بعد</div>';
       m.querySelector('#plAdd').style.display = slots.length >= 4 ? 'none' : '';
     };
     const box = m.querySelector('#plS');
@@ -1906,7 +1906,7 @@ function teacherPlans(t){
   const can = canPlanT(t);
   if (!ps.length && !can) return '';
   return `<div class="spread" style="margin-top:18px"><div class="sec-t" style="margin:0">مواعيد الزيارة <span class="small muted" style="font-weight:400">(لا يراها المعلم)</span></div>${can ? `<button class="btn btn-g" data-act="planNew" data-t="${esc(t.id)}">${IC.plus} موعد</button>` : ''}</div>
-    ${ps.length ? `<div class="stack">${ps.map(p => planRow(p)).join('')}</div>` : `<div class="small muted">التوصية: ${esc(recText(t))} في الزيارة الواحدة.</div>`}`;
+    ${ps.length ? `<div class="stack">${ps.map(p => planRow(p)).join('')}</div>` : `<div class="small muted">يُوصى بـ ${esc(recText(t))} في الزيارة الواحدة.</div>`}`;
 }
 
 /* ============================== حسابي ============================== */
@@ -1943,7 +1943,7 @@ function pickOrgLogo(){
       if (data.length > 580000) return toast('الصورة كبيرة جدًا، جرّب صورة أصغر', true);
       await saveOrgLogo(data);
     };
-    img.onerror = () => toast('تعذّرت قراءة الصورة', true);
+    img.onerror = () => toast('تعذّرت قراءة الصورة، جرّب صورة أخرى (PNG أو JPG)', true);
     img.src = url;
   };
   inp.click();
@@ -1987,7 +1987,7 @@ function pickLogo(){
       if (data.length > 280000) data = cv.toDataURL('image/jpeg', 0.8);
       await saveLogo(data);
     };
-    img.onerror = () => toast('تعذّرت قراءة الصورة', true);
+    img.onerror = () => toast('تعذّرت قراءة الصورة، جرّب صورة أخرى (PNG أو JPG)', true);
     img.src = url;
   };
   inp.click();
@@ -2056,7 +2056,7 @@ function viewTeacher(id){
         <div style="flex:1;min-width:0"><h1 style="margin:0;font-size:23px">${esc(tName(t))}</h1>${tLineage(t) ? `<div style="font-size:14px;opacity:.85;margin-top:2px">${esc(tLineage(t))}</div>` : ''}<div class="sub">${done} من ${t.planned} زيارات · ${esc(t.level || '')}</div></div>
         ${isMain() ? `<button class="back" data-act="editTeacher" data-id="${esc(id)}">${IC.edit}</button>` : ''}</div>`,
     body: `<div class="stack">
-      ${!t.active ? '<div class="banner">هذا المعلم موقوف</div>' : ''}
+      ${!t.active ? '<div class="banner">هذا المعلم موقوف: لا يظهر في القوائم والإحصاءات، وزياراته السابقة محفوظة.</div>' : ''}
       ${tMissing(t).length ? `<div class="banner bad-b"><div class="spread" style="gap:10px"><span>معلومات المعلم ناقصة: ${esc(tMissing(t).join('، '))}</span>${isMain() ? `<button class="btn btn-p" data-act="editTeacher" data-id="${esc(id)}" data-sec="1" style="flex:none">إكمال</button>` : ''}</div></div>` : ''}
       ${noClass(t) ? `<div class="banner bad-b"><div class="spread" style="gap:10px"><span>لم يُسند لهذا المعلم أي قسم، فلا تظهر له مواد في السيرورة.</span>${isMain() ? `<button class="btn btn-p" data-act="editTeacher" data-id="${esc(id)}" data-sec="3" style="flex:none">إضافة قسمه</button>` : ''}</div></div>` : ''}
       <div class="card"><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
@@ -2098,7 +2098,7 @@ function editVisitSheet(v){
       ${types.length ? `<div class="field"><span>نوع الحصة</span>${chips('vty', types, v.type)}<div class="small" id="vtyW" style="margin-top:6px"></div></div>` : ''}
       <div class="grid" style="grid-template-columns:1fr 1fr"><label class="field"><span>عدد الذكور</span><input id="vB" type="number" inputmode="numeric" min="0" max="200" value="${esc(v.boys ?? '')}"></label>
         <label class="field"><span>عدد الإناث</span><input id="vG" type="number" inputmode="numeric" min="0" max="200" value="${esc(v.girls ?? '')}"></label></div>
-      <div class="small muted">التصحيح لهذه الزيارة فقط، ولا يغيّر الزيارات المغلقة السابقة.</div>
+      <div class="small muted">التعديل يخص هذه الزيارة وحدها، ولا يمسّ الزيارات السابقة.</div>
     </div>
     <div class="acts"><button class="btn btn-g" data-close>إلغاء</button><button class="btn btn-p" id="vOk">حفظ</button></div>`,
   (m, close) => {
@@ -2122,13 +2122,13 @@ function reopenSheet(v){
   const t = teacher(v.teacher);
   sheet(`<h3>إعادة فتح الزيارة ${v.number} · ${esc(tName(t))}</h3>
     <div class="stack">
-      <div class="banner bad-b"><b>قبل إعادة الفتح، انتبه:</b><ul style="margin:6px 18px 0;padding:0;line-height:1.8">
-        <li>لا يُمحى شيء: البنود والحصص والملاحظات تبقى، وتعود الزيارة «مفتوحة».</li>
-        <li>عند الإغلاق من جديد تُحسب النتيجة بالأوزان والمعاملات <b>الحالية</b>، فقد تتغير ولو لم يُعدَّل أي بند.</li>
-        <li>قد تُطلب بنود أُضيفت إلى الإعدادات بعد الإغلاق.</li>
-        <li>تتغير إحصاءات المدرسة ولوحات المنسق والإدارة العامة والمقارنة بالزيارة السابقة.</li>
-        <li>التقرير المطبوع سابقًا يصبح قديمًا ويحتاج إلى طبعه من جديد.</li>
-        <li>يُسجَّل من أعاد الفتح ومتى ولماذا، ويظهر في الزيارة وفي الشيت.</li></ul></div>
+      <div class="banner bad-b"><b>قبل إعادة الفتح:</b><ul style="margin:6px 18px 0;padding:0;line-height:1.8">
+        <li>لا يُحذف شيء: البنود والحصص والملاحظات تبقى كما هي.</li>
+        <li>عند الإغلاق من جديد تُحسب النتيجة بالإعدادات <b>الحالية</b>، فقد تتغير ولو لم تعدّل أي بند.</li>
+        <li>قد تُطلب بنود أُضيفت بعد الإغلاق.</li>
+        <li>تتغير إحصاءات المدرسة واللوحات والمقارنة بالزيارة السابقة.</li>
+        <li>التقرير المطبوع سابقًا يصبح قديمًا، فاطبعه من جديد بعد الإغلاق.</li>
+        <li>يُسجَّل من أعاد الفتح ومتى ولماذا.</li></ul></div>
       <div class="small muted">النتيجة الحالية: <b>${esc(v.score ?? '—')}</b>${v.grade ? ' (' + esc(v.grade) + ')' : ''}</div>
       <label class="field"><span>سبب إعادة الفتح *</span><textarea id="roR" rows="3" placeholder="مثال: لم تُملأ بنود حصة القرآن"></textarea></label>
     </div>
@@ -2136,11 +2136,11 @@ function reopenSheet(v){
   (m, close) => {
     m.querySelector('#roOk').onclick = async e => {
       const reason = m.querySelector('#roR').value.trim();
-      if (reason.length < 5) return toast('اكتب سبب إعادة الفتح', true);
+      if (reason.length < 5) return toast('اكتب سبب إعادة الفتح (5 أحرف على الأقل)', true);
       try {
         const r = await busy(e.currentTarget, () => api('reopenVisit', { visitId: v.id, reason }));
         Object.assign(v, r); persist(); close(); buzz(15); render(true);
-        toast('أُعيد فتح الزيارة' + (v.supervisor === S.auth.user ? '' : '، ويعدّلها صاحبها ' + userName(v.supervisor)));
+        toast('أُعيد فتح الزيارة.' + (v.supervisor === S.auth.user ? '' : ' يعدّلها صاحبها ' + userName(v.supervisor) + ' ثم يغلقها من جديد.'));
       } catch (err) { toast(err.message, true); }
     };
   });
@@ -2158,7 +2158,7 @@ function viewVisit(id){
       <div class="b"><b class="d">ح${s.number} · ${esc(s.subject || 'حصة')}</b>${s.title ? `<div class="small">${esc(s.title)}</div>` : ''}
       <div class="small muted">${esc(fmtDate(s.date))}${s.from ? ' · ' + esc(s.from) + (s.to ? ' – ' + esc(s.to) : '') : ''}</div></div>
       ${editable ? `<button class="ibtn" data-act="editSession" data-v="${esc(id)}" data-id="${esc(s.id)}">${IC.edit}</button>` : ''}</div></div>`).join('')}</div>`
-    : emptyBox('لا توجد حصص مسجلة بعد');
+    : emptyBox('لم تُسجَّل أي حصة ميدانية بعد');
   let main;
   if (v.status === 'مكتملة'){
     const c = computeScore(items, scores, t && t.role);
@@ -2170,14 +2170,14 @@ function viewVisit(id){
       <button class="btn btn-p btn-block" style="min-height:52px" data-go="#/report/${esc(id)}">${IC.print} التقرير المطبوع (A4)</button>
       ${canReopen(v) ? `<button class="btn btn-g btn-block" data-act="reopenVisit" data-id="${esc(id)}">إعادة فتح الزيارة للتعديل</button>` : ''}`;
   } else {
-    const vt = needVType(v, t) ? `<div class="banner bad-b"><b>اختر نوع الحصة</b><div class="small" style="margin:4px 0 8px">لم يُحدَّد نوع حصة هذه الزيارة، فلا تظهر بنود القرآن. ${editable ? 'اختره لتظهر، ولا تُغلق الزيارة قبل ذلك.' : 'يختاره صاحب الزيارة.'}</div>
+    const vt = needVType(v, t) ? `<div class="banner bad-b"><b>اختر نوع الحصة</b><div class="small" style="margin:4px 0 8px">${editable ? 'اختر نوع الحصة (تلقين أو منافسة) لتظهر بنود القرآن.' : 'لم يُحدَّد نوع الحصة، فلا تظهر بنود القرآن. يختاره صاحب الزيارة.'}</div>
       ${editable ? `<div class="row" style="gap:8px">${B().cfg.lists['نوع القسم'].map(x => `<button class="btn btn-p" data-act="setVType" data-id="${esc(id)}" data-k="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div>` : '';
     main = vt + `<div class="card"><div style="display:flex;align-items:center;gap:16px">
         <div class="mini-ring" style="width:76px;height:76px">${ring(p.done / (p.total || 1), p.done === p.total ? 'var(--ok)' : 'var(--v600)', 76, 7)}<b style="font-size:17px">${p.pct}%</b></div>
         <div style="flex:1"><b class="d" style="font-size:17px">${p.done} من ${p.total} بند</b><div class="small muted">${ss.length} حصة ميدانية مسجلة</div></div></div>
       ${editable ? `<div class="row" style="margin-top:14px"><button class="btn btn-g" data-act="editVisit" data-id="${esc(id)}" style="flex:none">${IC.edit} تعديل</button><button class="btn btn-p" style="flex:1" data-go="#/fill/${esc(id)}" ${ss.length ? '' : 'disabled'}>${IC.target} ملء البنود</button>
         <button class="btn btn-ok" style="flex:1" data-go="#/close/${esc(id)}" ${p.done === p.total && ss.length && !needVType(v, t) ? '' : 'disabled'}>${IC.check} إغلاق</button></div>
-        ${ss.length ? '' : '<div class="small muted" style="margin-top:8px">سجّل حصة ميدانية أولًا، ثم املأ البنود.</div>'}`
+        ${ss.length ? '' : '<div class="small muted" style="margin-top:8px">ابدأ بتسجيل الحصة الميدانية، ثم املأ البنود.</div>'}`
         : `<div class="small muted" style="margin-top:10px">${isDir() ? 'عرض فقط · المساعد: ' + esc(userName(v.supervisor)) : 'هذه الزيارة لمساعد آخر'}</div>`}</div>`;
   }
   return {
@@ -2233,7 +2233,7 @@ function scaleClass(n){ const c = B().cfg; return 'v' + Math.min(5, Math.max(1, 
 
 function viewFill(id){
   const v = visitById(id);
-  if (!v || v.status !== 'مفتوحة' || v.supervisor !== S.auth.user) return { body: emptyBox('لا يمكن ملء هذه الزيارة') };
+  if (!v || v.status !== 'مفتوحة' || v.supervisor !== S.auth.user) return { body: emptyBox('هذه الزيارة مغلقة أو ليست لك، فلا يمكن ملؤها') };
   const t = teacher(v.teacher);
   const ss = sessionsOf(id);
   if (!ss.length){ setTimeout(() => go('#/v/' + id)); return { body: '' }; }
@@ -2278,7 +2278,7 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 function bindListFill(vid){
   $$('[data-num]').forEach(inp => inp.onchange = () => {
     const raw = inp.value.trim();
-    if (raw !== '' && !/^\d+$/.test(raw)) return toast('اكتب عددًا صحيحًا', true);
+    if (raw !== '' && !/^\d+$/.test(raw)) return toast('اكتب عددًا صحيحًا (0 أو أكثر)', true);
     if (raw === ''){ const d = getDraft(vid); delete d[inp.dataset.num]; setDraft(vid, d); }
     else setScore(vid, inp.dataset.num, Number(raw));
     inp.closest('.item').classList.toggle('miss', valueOf(vid, inp.dataset.num) === undefined);
@@ -2337,7 +2337,7 @@ function fGo(vid, i){
 /* ============================== الإغلاق ============================== */
 function viewClose(id){
   const v = visitById(id);
-  if (!v || v.status !== 'مفتوحة' || v.supervisor !== S.auth.user) return { body: emptyBox('لا يمكن إغلاق هذه الزيارة') };
+  if (!v || v.status !== 'مفتوحة' || v.supervisor !== S.auth.user) return { body: emptyBox('هذه الزيارة مغلقة أو ليست لك، فلا يمكن إغلاقها') };
   const t = teacher(v.teacher);
   const items = visitItems(v);
   const scores = {}; items.forEach(it => { const x = valueOf(id, it.id); if (x !== undefined) scores[it.id] = x; });
@@ -2349,15 +2349,15 @@ function viewClose(id){
     hero: `<div class="row" style="margin-top:14px"><button class="back" data-go="#/v/${esc(id)}">${IC.back} الزيارة ${v.number}</button></div>
       <h1>إغلاق الزيارة</h1><div class="sub">${esc(tName(t))} · راجع النتيجة ثم أكّد</div>`,
     body: `<div class="stack">
-      ${missing ? `<div class="banner">بقيت ${missing} بنود غير مملوءة، لا يمكن الإغلاق بعد.</div>` : ''}
-      <div class="card" style="padding-top:22px">${gauge(c.score, c.grade)}<div class="small muted" style="text-align:center;margin-top:6px">النقطة المتوقعة — تُحسب نهائيًا عند الإغلاق</div></div>
+      ${missing ? `<div class="banner">بقيت ${missing} بنود غير مملوءة. املأها ثم أغلق الزيارة.</div>` : ''}
+      <div class="card" style="padding-top:22px">${gauge(c.score, c.grade)}<div class="small muted" style="text-align:center;margin-top:6px">النقطة المتوقعة (تُثبَّت عند الإغلاق)</div></div>
       ${axisTable(items, scores, c)}
-      <div class="card stack"><label class="field"><span>ملاحظات المساعد البيداغوجي <b style="color:var(--bad)">*</b></span><textarea id="notes" placeholder="الملاحظات والتوجيهات التي ستظهر في التقرير — إجبارية">${esc(nd.notes)}</textarea></label></div>
+      <div class="card stack"><label class="field"><span>ملاحظات المساعد البيداغوجي <b style="color:var(--bad)">*</b></span><textarea id="notes" placeholder="الملاحظات والتوجيهات للمعلم، تظهر في التقرير (إجبارية)">${esc(nd.notes)}</textarea></label></div>
       <div class="card stack"><b class="d">التكوينات التي حضرها المعلم</b><div class="small muted" style="margin-top:-6px">اختر كل تكوين حضره المعلم</div>
         ${cats.map(cat => `<div><div class="small muted d" style="margin-bottom:8px">${esc(cat)}</div><div class="trs">
           ${B().cfg.trainings.filter(x => x.category === cat).map(x => `<button data-tr="${esc(x.id)}" class="${nd.trainings.includes(x.id) ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div></div>`).join('')}</div>
       <button class="btn btn-ok btn-block" style="min-height:54px;font-size:16.5px" data-act="closeVisit" data-v="${esc(id)}" ${missing ? 'disabled' : ''}>${IC.check} إغلاق الزيارة نهائيًا</button>
-      <p class="small muted" style="text-align:center;margin:0">بعد الإغلاق لا يمكن تعديل العلامات. إعادة الفتح من الإدارة العامة فقط.</p></div>`,
+      <p class="small muted" style="text-align:center;margin:0">بعد الإغلاق لا تُعدَّل العلامات إلا بإعادة فتح الزيارة، ويعيد فتحها صاحبها أو المساعد الرئيسي مع ذكر السبب.</p></div>`,
     mount(){
       if (Object.keys(getDraft(id)).length) flushScores(id);
       const save = () => LS.set('ishraf.close.' + id, { notes: $('#notes').value, trainings: $$('[data-tr].on').map(x => x.dataset.tr) });
@@ -2383,7 +2383,7 @@ function viewDirector(tab){
   if (tab === 'sup'){
     const noMain = sups.filter(u => u.active).length > 1 && !sups.some(u => u.main && u.active);
     body = `<div class="spread"><div class="sec-t" style="margin:0">المساعدون البيداغوجيون</div>${ro ? '' : `<button class="btn btn-p" data-act="addSup">${IC.plus} مساعد</button>`}</div>
-      ${noMain ? '<div class="banner" style="margin-top:12px">لم تحدد الإدارة العامة المساعد الرئيسي لهذه المدرسة (عمود «رئيسي» في ورقة المستخدمين).</div>' : ''}
+      ${noMain ? '<div class="banner" style="margin-top:12px">لم يُحدَّد المساعد الرئيسي لهذه المدرسة بعد. تحدده الإدارة العامة في عمود «رئيسي».</div>' : ''}
       <div style="margin-top:12px">${codesBar()}</div>
       ${sups.length ? `<div class="grid g2" style="margin-top:12px">${sups.map(u => {
         const myT = ts.filter(x => x.supervisor === u.id && x.active);
@@ -2408,8 +2408,8 @@ function viewDirector(tab){
     body = `<div class="spread"><div class="sec-t" style="margin:0">${ro ? 'المعلمون والمساعدون البيداغوجيون' : 'الإسناد'}</div>
         ${ro ? '' : `<div class="row">${wide ? `<button class="btn btn-g" data-act="toggleKanban">${useK ? IC.list + ' قائمة' : IC.cols + ' أعمدة'}</button>` : ''}
           <button class="btn btn-g" data-act="import">${IC.xls} استيراد</button><button class="btn btn-p" data-act="addTeacher">${IC.plus} معلم</button></div>`}</div>
-      ${unassigned && !ro ? `<div class="banner" style="margin-top:12px">${unassigned} معلمين غير مسندين — ${useK ? 'اسحبهم إلى عمود المساعد' : 'اضغط على «إسناد» بجانب كل معلم'}</div>` : ''}
-      ${noCls ? `<div class="banner bad-b" style="margin-top:12px">${noCls === 1 ? 'معلم واحد' : noCls + ' معلمين'} بلا قسم، فلن تظهر ${noCls === 1 ? 'له' : 'لهم'} مواد في السيرورة. ${ro ? '' : 'افتح المعلم واضغط «إضافة قسمه».'}</div>` : ''}
+      ${unassigned && !ro ? `<div class="banner" style="margin-top:12px">${unassigned} معلمين بلا مساعد يتابعهم — ${useK ? 'اسحبهم إلى عمود المساعد' : 'اضغط على «إسناد» بجانب كل معلم'}</div>` : ''}
+      ${noCls ? `<div class="banner bad-b" style="margin-top:12px">${noCls === 1 ? 'معلم واحد لم يُسند إليه' : noCls + ' معلمين لم يُسند إليهم'} أي قسم، فلا تظهر ${noCls === 1 ? 'مواده' : 'موادهم'} في سيرورة الدروس. ${ro ? '' : 'افتح المعلم واضغط «إضافة قسمه».'}</div>` : ''}
       <div class="search" style="margin:12px 0">${IC.search}<input id="q" placeholder="ابحث باسم المعلم أو المستوى" value="${esc(S.q)}"></div>`;
     if (useK){
       const cols = [{ id: '', name: 'غير مسند' }].concat(sups.filter(u => u.active));
@@ -2428,7 +2428,7 @@ function viewDirector(tab){
     }
   } else {
     const groups = sups.map(u => ({ u, vs: B().visits.filter(v => v.supervisor === u.id).sort((a, b) => (b.created || '').localeCompare(a.created || '')) })).filter(g => g.vs.length);
-    body = groups.length ? groups.map(g => `<div class="sec-t" style="margin-top:14px">${esc(g.u.name)} <span class="chip v">${g.vs.length}</span></div><div class="stack">${g.vs.map(v => visitRow(v)).join('')}</div>`).join('') : emptyBox('لا توجد زيارات بعد هذا الموسم');
+    body = groups.length ? groups.map(g => `<div class="sec-t" style="margin-top:14px">${esc(g.u.name)} <span class="chip v">${g.vs.length}</span></div><div class="stack">${g.vs.map(v => visitRow(v)).join('')}</div>`).join('') : emptyBox('لم تبدأ أي زيارة هذا الموسم بعد');
   }
   const bn = isDir() && tab === 'sup' ? planBanners(plansAll()) : '';
   return { hero, body: `<div>${bn ? `<div class="stack" style="margin-bottom:14px">${bn}</div>` : ''}${body}</div>`, mount };
@@ -2511,7 +2511,7 @@ function teacherSheet(t, openSec, locked){
         </div></div>
       ${t.id ? `<div class="spread card" style="box-shadow:none"><b class="d">المعلم مفعّل</b><button type="button" class="switch ${t.active !== false ? 'on' : ''}" id="tAct"></button></div>
         <div class="small muted">المعلم الموقوف لا يظهر في «معلميّ» ولا في الإحصاءات والسيرورة، وتبقى زياراته السابقة وتقاريرها محفوظة.</div>
-        ${String(t.id).startsWith('tmp') ? '' : hasData(t.id) ? `<div class="small muted">لهذا المعلم زيارات أو دروس مسجّلة، فلا يُحذف؛ يكفي إيقافه.</div>`
+        ${String(t.id).startsWith('tmp') ? '' : hasData(t.id) ? `<div class="small muted">لهذا المعلم زيارات أو دروس مسجّلة، فلا يُحذف. أوقفه بدل الحذف.</div>`
           : `<button type="button" class="btn btn-x" id="tDel">حذف المعلم نهائيًا</button>`}` : ''}
     </div>
     <div class="acts">${locked ? '' : '<button class="btn btn-g" data-close>إلغاء</button>'}<button class="btn btn-p" id="svT">حفظ</button></div>`,
@@ -2589,7 +2589,7 @@ function teacherSheet(t, openSec, locked){
     m.querySelector('#tAddB').onclick = () => {
       const lvl = segVal(m, 'nlv'), g = segVal(m, 'ngr') || 'أ';
       if (!lvl) return toast('اختر المستوى أولًا', true);
-      if (cls.some(c => c.level === lvl && c.group === g)) return toast('هذا القسم مضاف', true);
+      if (cls.some(c => c.level === lvl && c.group === g)) return toast('هذا القسم مضاف من قبل', true);
       cls.push({ level: lvl, group: g, tag: tagOf(lvl, g), subs: defaultSubs(P, lvl, segVal(m, 'role') || t.role).filter(sj => !takenBy(lvl, g, sj, t.id)) });
       m.querySelectorAll('[data-seg="nlv"] button').forEach(b => b.classList.remove('on'));
       addOpen = false; buzz(10); drawCls();
@@ -2611,7 +2611,7 @@ function teacherSheet(t, openSec, locked){
       { const tr = teaching.filter(x => moves.has(mvKey(x.level, x.group, x.subject))).map(x => ({ level: x.level, group: x.group, subject: x.subject })); if (tr.length) o.transfer = tr; }
       { const miss = tMissing(Object.assign({}, o, { id: 'x' }));
         if (miss.length) { if (!m.querySelector('[data-acc="1"]').classList.contains('open')) openAcc(1); return toast('أكمل: ' + miss.join('، '), true); } }
-      if (o.experience !== '' && !(o.experience >= 0 && o.experience <= 60)) return toast('سنوات الخبرة غير صحيحة', true);
+      if (o.experience !== '' && !(o.experience >= 0 && o.experience <= 60)) return toast('سنوات الخبرة بين 0 و60', true);
       if (sups.length > 1){ const sn = segVal(m, 'sup'); const su = sups.find(u => u.name === sn); o.supervisor = su ? su.id : ''; }
       else o.supervisor = t.supervisor || (sups[0] ? sups[0].id : '');
       if (act) o.active = act.classList.contains('on');
@@ -2697,7 +2697,7 @@ function startVisitSheet(t){
   sheet(`<h3>بدء الزيارة ${ORD[n - 1] || n}</h3><div class="small muted" style="margin:-6px 0 12px">${esc(tName(t))} · ${esc(ROLE_LABEL[t.role] || '')}</div>
     <div class="stack">
       <div class="field"><span>القسم الذي تزوره *</span>${chips('lv', lv, lv.length === 1 ? lv[0] : '')}</div>
-      ${needType ? `<div class="field"><span>نوع الحصة *</span>${chips('ty', cfg.lists['نوع القسم'], '')}<div class="small muted">تتغير بنود القرآن حسب هذا الاختيار، ولا يمكن تغييره بعد بدء الزيارة.</div></div>` : ''}
+      ${needType ? `<div class="field"><span>نوع الحصة *</span>${chips('ty', cfg.lists['نوع القسم'], '')}<div class="small muted">تتغير بنود القرآن حسب هذا الاختيار. يمكن تصحيحه لاحقًا من «تعديل» ما دامت الزيارة مفتوحة.</div></div>` : ''}
       <div id="pup"></div>
     </div>
     <div class="acts"><button class="btn btn-g" data-close>إلغاء</button><button class="btn btn-p" id="svV">${IC.plus} بدء الزيارة</button></div>`,
@@ -2718,7 +2718,7 @@ function startVisitSheet(t){
     m.querySelector('#svV').onclick = async e => {
       const o = pick(segVal(m, 'lv')), type = needType ? segVal(m, 'ty') : '';
       if (!o) return toast('اختر القسم الذي تزوره', true);
-      if (needType && !type) return toast('اختر نوع الحصة', true);
+      if (needType && !type) return toast('اختر نوع الحصة: تلقين أو منافسة', true);
       const p = { teacherId: t.id, level: o.level, group: o.group, type };
       if (!known(o)){
         p.boys = (m.querySelector('#vBoys').value || '').trim(); p.girls = (m.querySelector('#vGirls').value || '').trim();
@@ -2796,7 +2796,7 @@ function sessionSheet(vid, s){
       if (!to){ miss.push('نهاية الحصة'); m.querySelector('#tTo').classList.add('miss'); }
       if (!payload.title){ miss.push(m.querySelector('#sTitleL').textContent); m.querySelector('#sTitle').classList.add('miss'); }
       if (miss.length) return toast('أكمل: ' + miss.join('، '), true);
-      if (to <= from) return toast('نهاية الحصة يجب أن تكون بعد بدايتها', true);
+      if (to <= from) return toast('وقت النهاية قبل وقت البداية، صحّحه', true);
       if (s.id){
         const i = B().sessions.findIndex(x => x.id === s.id); const prev = B().sessions[i];
         B().sessions[i] = Object.assign({}, prev, payload);
@@ -2990,7 +2990,7 @@ function openImport(){
         m.querySelector('#prev').innerHTML = rows.length ? `<div class="banner v">${nT} معلمًا · ${rows.length} سطرًا (قسمًا) في الملف${bad ? ` · <span style="color:var(--bad)">${bad} سطرًا فيه خطأ</span>` : ''}</div>
           <div class="tbl-wrap" style="max-height:200px;overflow:auto;margin-top:8px"><table class="tbl"><tbody>
           ${rows.slice(0, 50).map(o => `<tr><td>${esc(o.last)} ${esc(o.first)}</td><td class="small">${esc(o.level)}${o.group ? ' — ' + esc(o.group) : ''}${o.tag ? ' (' + esc(o.tag) + ')' : ''}${o.level && !['ذ', 'إ', 'م'].includes(o.tag) && !tagOf(o.level, o.group || 'أ') ? ' <b style="color:var(--bad)">(معرّف 2؟)</b>' : ''}</td><td class="small" style="${badRow(o) ? 'color:var(--bad)' : ''}">${esc(ROLE_LABEL[o.role] || o.role)}${o.experience !== '' ? ' · ' + esc(o.experience) + ' س' : ''}</td></tr>`).join('')}</tbody></table></div>`
-          : '<div class="banner">لم أجد معلمين في الملف. تأكد من عناوين الأعمدة.</div>';
+          : '<div class="banner">لم يُعثر على معلمين في الملف. تأكد أنك استعملت النموذج وأن عناوين الأعمدة لم تتغير.</div>';
         m.querySelector('#doImp').disabled = !rows.length;
       } catch(err){ toast('تعذّرت قراءة الملف: ' + err.message, true); }
     };
@@ -3011,7 +3011,7 @@ function openImport(){
         const busyL = r.busy || [];
         if (r.errors.length || busyL.length) sheet(`<h3>نتيجة الاستيراد</h3><p>${esc(msg)}</p>
           ${r.errors.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>السطر</th><th>الخطأ</th></tr></thead><tbody>${r.errors.map(x => `<tr><td>${x.line}</td><td>${esc(x.error)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-          ${busyL.length ? `<div class="banner" style="margin-top:10px">مواد لم تُسند لأنها مسندة لمعلم آخر في نفس القسم — صحّح معرّف القسم من نموذج المعلم:<br>${busyL.slice(0, 30).map(esc).join('<br>')}</div>` : ''}
+          ${busyL.length ? `<div class="banner" style="margin-top:10px">مواد لم تُسند لأنها عند معلم آخر في القسم نفسه. انقلها من استمارة المعلم إن كان ذلك مقصودًا:<br>${busyL.slice(0, 30).map(esc).join('<br>')}</div>` : ''}
           <div class="acts"><button class="btn btn-p" data-close>حسنًا</button></div>`);
         else toast(msg);
       } catch(err){ toast(err.message, true); }
@@ -3027,7 +3027,7 @@ const pct100 = avg => { const c = B().cfg; return Math.round((avg - c.min) / (c.
 
 function renderReport(id){
   const v = visitById(id);
-  if (!v || v.status !== 'مكتملة'){ $('#app').innerHTML = `<div class="rp-bar"><button class="back" data-go="#/">${IC.back} رجوع</button></div><div class="wrap">${emptyBox('التقرير متاح للزيارات المكتملة فقط')}</div>`; return; }
+  if (!v || v.status !== 'مكتملة'){ $('#app').innerHTML = `<div class="rp-bar"><button class="back" data-go="#/">${IC.back} رجوع</button></div><div class="wrap">${emptyBox('التقرير يظهر بعد إغلاق الزيارة')}</div>`; return; }
   const t = teacher(v.teacher), cfg = B().cfg, items = visitItems(v), ss = sessionsOf(id);
   const scores = {}; items.forEach(it => { const x = valueOf(id, it.id); if (x !== undefined) scores[it.id] = x; });
   const c = computeScore(items, scores, t.role);
@@ -3523,7 +3523,7 @@ function viewTeacherHome(){
   const weekAgo = isoDate(new Date(Date.now() - 6 * 864e5));
   const thisWeek = (B().lessonLog || []).filter(x => x[4] === S.auth.user && x[3] >= weekAgo).length;
   const alerts = [];
-  if (mine.length && !thisWeek) alerts.push('لم تسجّل أي درس هذا الأسبوع');
+  if (mine.length && !thisWeek) alerts.push('لم تسجّل أي درس هذا الأسبوع. سجّل دروسك أولًا بأول.');
   if (late) alerts.push(`أنت متأخر بـ ${late} ${late > 10 ? 'درسًا' : 'دروس'} عن التوزيع الشهري`);
   return {
     hero: `<h1>مرحبًا، ${esc(first)}</h1><div class="sub">${esc(B().school.name)} · ${esc(B().cfg.season)}</div>
@@ -3566,7 +3566,7 @@ function viewLessons(id){
       <div style="margin-top:14px;padding:14px;border-radius:18px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff"><div class="spread"><b>${p.done} من ${p.total} درس</b>${progChip(p)}</div>
         <div class="bar" style="margin-top:10px;background:rgba(255,255,255,.25)"><i style="width:${p.total ? p.done / p.total * 100 : 0}%;background:#5EE0A8"></i></div>
         <div class="small" style="margin-top:6px;opacity:.85">المقرر حتى الآن حسب التوزيع: ${p.prev}–${p.cur} درس</div></div>`,
-    body: `<div class="stack">${needsTag(lv, g, sj) ? `<div class="banner bad-b">في هذه المادة دروس خاصة بالذكور وأخرى خاصة بالإناث، وهذا القسم لم يُحدَّد له «ذ» أو «إ» أو «م»، فتظهر له كلها. حدّده من استمارة المعلم ← «ما يدرّسه» ← معرّف القسم 2.</div>` : ''}${ro ? '' : '<div class="small muted">اضغط على الدرس عند تدريسه لتسجيله مع التاريخ.</div>'}${rows || emptyBox('لا توجد دروس لهذه المادة في البرنامج')}</div>`
+    body: `<div class="stack">${needsTag(lv, g, sj) ? `<div class="banner bad-b">في هذه المادة دروس للذكور وأخرى للإناث، ولم يُحدَّد نوع هذا القسم (ذ، إ، م)، فتظهر كلها. يحدده المساعد الرئيسي من استمارة المعلم ← «ما يدرّسه» ← معرّف القسم 2.</div>` : ''}${ro ? '' : '<div class="small muted">اضغط على الدرس عند تدريسه لتسجيله مع التاريخ.</div>'}${rows || emptyBox('لا توجد دروس لهذه المادة في البرنامج')}</div>`
   };
 }
 /** ورقة تسجيل درس: شريط الأيام (اليوم افتراضيًا) */
@@ -3669,7 +3669,7 @@ function viewProgress(){
       ${codesBar()}
       <div class="seg">${[['all', 'كل الأقسام'], ['late', 'المتأخرة فقط']].map(([k, l]) => `<button data-pf="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       ${list.length ? (cls.length ? cls.map(c => `<div class="sec-t" style="margin-top:12px">${esc(c.level)} ${esc(c.group)}${tagTxt(c.level, c.group)}</div>
-        <div class="stack">${c.subs.map(a => subjectRow(a, map, true)).join('')}</div>`).join('') : emptyBox('لا توجد مواد متأخرة 👏'))
+        <div class="stack">${c.subs.map(a => subjectRow(a, map, true)).join('')}</div>`).join('') : emptyBox('لا توجد مواد متأخرة'))
         : emptyBox(isMain() ? 'لم تُحدَّد بعد ما يدرّسه كل معلم.<br>افتح صفحة المعلم واضغط «تعديل ما يدرّسه».' : 'لم يحدد المساعد الرئيسي ما يدرّسه المعلمون بعد.')}</div>`,
     mount(){ $$('[data-pf]').forEach(b => b.onclick = () => { S.progFilter = b.dataset.pf; render(true); }); }
   };
@@ -3701,7 +3701,7 @@ function assignEditor(tid){
     const cls = classesOf(rows);
     m.querySelector('#asCur').innerHTML = cls.length ? cls.map(c => `<div class="card" style="box-shadow:none;padding:10px 12px"><b class="d">${esc(c.level)} ${esc(c.group)}${tagTxt(c.level, c.group)}</b>
       <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${c.subs.map(a => `<button class="chip v" data-rm="${esc(a.level + '|' + a.group + '|' + a.subject)}" style="border:0">${esc(a.subject)} ✕</button>`).join('')}</div></div>`).join('')
-      : '<div class="small muted">لا شيء بعد. اختر المستوى ومعرّف القسم والمواد ثم «إضافة».</div>';
+      : '<div class="small muted">لا أقسام بعد. اختر المستوى ومعرّف القسم ثم المواد.</div>';
     const tk = lv ? Object.keys(P.levels[lv]).filter(s => takenBy(lv, g, s, tid) && !moves.has(mvKey(lv, g, s))) : [];
     m.querySelector('#asSub').innerHTML = (lv ? `<span>المواد في ${esc(lv)}</span>${tk.length ? `<div class="small" style="margin:4px 0;padding:6px 10px;border-radius:10px;background:var(--v50)">ℹ في هذا القسم: ${[...new Set(tk.map(s => takenBy(lv, g, s, tid).teacher))].map(id => { const o = teacher(id); return tk.filter(s => takenBy(lv, g, s, tid).teacher === id).map(esc).join('، ') + ' ← عند ' + esc(o ? shortName(tName(o)) : 'معلم آخر'); }).join(' · ')}<br><span class="muted">اضغط على مادة باهتة لنقلها.</span></div>` : ''}<div class="trs">${Object.keys(P.levels[lv]).map(s => tk.includes(s) ? `<button type="button" data-sj="${esc(s)}" class="tk">${esc(s)} <small>· ${esc(shortName(tName(teacher(takenBy(lv, g, s, tid).teacher) || {})) || 'آخر')}</small></button>` : `<button type="button" data-sj="${esc(s)}" class="${rows.some(a => a.level === lv && a.group === g && a.subject === s) ? 'on' : ''}">${esc(s)}${moves.has(mvKey(lv, g, s)) ? ' <small>← نقل</small>' : ''}</button>`).join('')}</div>` : '');
     m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { moves.delete(b.dataset.rm); rows = rows.filter(a => a.level + '|' + a.group + '|' + a.subject !== b.dataset.rm); draw(m); });
@@ -3748,7 +3748,7 @@ const ACT = {
   blankForm: () => blankFormSheet(),
   sharePdf: el => sharePdf(el),
   sync: async el => { await busy(el, () => refreshBg(true)); toast('تم التحديث'); render(true); },
-  logout: async () => { if (Q.jobs.length) return toast('انتظر حتى يكتمل الحفظ', true); if (await confirmBox('الخروج', 'هل تريد الخروج من حسابك على هذا الجهاز؟', 'خروج')) logout(); },
+  logout: async () => { if (Q.jobs.length) return toast('لم يكتمل حفظ بعض بياناتك بعد. انتظر قليلًا ثم اخرج.', true); if (await confirmBox('الخروج', 'هل تريد الخروج من حسابك على هذا الجهاز؟', 'خروج')) logout(); },
   install: async () => { if (installEvt){ installEvt.prompt(); installEvt = null; } else toast('افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»'); },
   copy: el => { try { navigator.clipboard.writeText(el.dataset.t); toast('نُسخ الرمز'); } catch(e){} },
   filter: el => { S.filter = el.dataset.k; render(true); },
@@ -3759,7 +3759,7 @@ const ACT = {
   editAssign: el => assignEditor(el.dataset.id),
   activateAll: async el => {
     const n = B().teachers.filter(t => t.active && !user(t.id)).length;
-    if (!await confirmBox('تفعيل كل المعلمين', `سيُعطى ${n} معلمًا رمز دخول مؤقتًا، ثم تُفتح ورقة للطباعة فيها اسم كل معلم ورمزه ليقصّها ويوزّعها.`, 'تفعيل وطباعة')) return;
+    if (!await confirmBox('تفعيل كل المعلمين', `يأخذ ${n} معلمًا رمز دخول مؤقتًا، ثم تُفتح ورقة فيها اسم كل معلم ورمزه، لتطبعها وتقصّها وتوزّعها.`, 'تفعيل وطباعة')) return;
     const r = await busy(el, () => api('activateAllTeachers'));
     r.forEach(x => { const t = teacher(x.teacherId); const u = { id: x.teacherId, name: tName(t), role: 'معلم', active: true, codeStatus: 'مؤقت', tempCode: x.tempCode };
       const i = B().users.findIndex(y => y.id === x.teacherId); if (i >= 0) B().users[i] = u; else B().users.push(u); });
@@ -3784,7 +3784,7 @@ const ACT = {
   editVisit: el => { const v = visitById(el.dataset.id); if (v) editVisitSheet(v); },
   setVType: async el => {
     const v = visitById(el.dataset.id); if (!v) return;
-    try { const r = await busy(el, () => api('setVisitType', { visitId: v.id, type: el.dataset.k })); Object.assign(v, r); persist(); render(true); toast('نوع الحصة: ' + r.type + '. ظهرت بنود القرآن'); }
+    try { const r = await busy(el, () => api('setVisitType', { visitId: v.id, type: el.dataset.k })); Object.assign(v, r); persist(); render(true); toast('تغيّر نوع الحصة إلى ' + r.type + '، وتغيّرت بنود القرآن معه.'); }
     catch (e) { toast(e.message, true); }
   },
   netTab: el => { S.netTab = el.dataset.k; render(true); },
@@ -3833,7 +3833,7 @@ const ACT = {
   fNumOk: () => {
     const vid = route().id, items = fillItems(vid), i = S.fidx[vid];
     const raw = $('#fNum').value.trim();
-    if (!/^\d+$/.test(raw)) return toast('اكتب عددًا صحيحًا', true);
+    if (!/^\d+$/.test(raw)) return toast('اكتب عددًا صحيحًا (0 أو أكثر)', true);
     setScore(vid, items[i].id, Number(raw)); buzz(12); fGo(vid, i + 1);
   },
   fGo: el => fGo(route().id, Number(el.dataset.i)),
@@ -3855,13 +3855,13 @@ const ACT = {
     if (Object.keys(getDraft(vid)).length || Q.jobs.length){
       flushScores(vid);
       await busy(el, drain);
-      if (Object.keys(getDraft(vid)).length) return toast('لم يكتمل حفظ العلامات، تحقق من الاتصال', true);
+      if (Object.keys(getDraft(vid)).length) return toast('لم تُحفظ كل العلامات بعد. تحقق من الاتصال ثم أعد المحاولة.', true);
     }
-    if (String(($('#notes') || {}).value || '').trim().length < 5){ const n = $('#notes'); if (n){ n.focus(); n.closest('.card').classList.add('miss'); } return toast('اكتب ملاحظات المساعد البيداغوجي قبل الإغلاق', true); }
-    if (!await confirmBox('إغلاق الزيارة', 'بعد الإغلاق تُحسب النقطة النهائية ولا يمكن تعديل العلامات. هل تؤكد؟', 'إغلاق نهائي', 'btn-ok')) return;
+    if (String(($('#notes') || {}).value || '').trim().length < 5){ const n = $('#notes'); if (n){ n.focus(); n.closest('.card').classList.add('miss'); } return toast('اكتب الملاحظات والتوجيهات قبل الإغلاق', true); }
+    if (!await confirmBox('إغلاق الزيارة', 'تُحسب النقطة النهائية ويُقفل التعديل. لا تُفتح الزيارة بعدها إلا بإعادة فتح مع ذكر السبب.', 'إغلاق الزيارة', 'btn-ok')) return;
     const nd = LS.get('ishraf.close.' + vid) || {};
     const notes = String(($('#notes') || {}).value ?? nd.notes ?? '').trim();
-    if (notes.length < 5){ const n = $('#notes'); if (n){ n.focus(); n.closest('.card').classList.add('miss'); } return toast('اكتب ملاحظات المساعد البيداغوجي قبل الإغلاق', true); }
+    if (notes.length < 5){ const n = $('#notes'); if (n){ n.focus(); n.closest('.card').classList.add('miss'); } return toast('اكتب الملاحظات والتوجيهات قبل الإغلاق', true); }
     try{
       const v = await busy(el, () => api('closeVisit', { visitId: vid, notes, trainings: $$('[data-tr].on').map(x => x.dataset.tr) }));
       const i = B().visits.findIndex(x => x.id === vid); B().visits[i] = v;
