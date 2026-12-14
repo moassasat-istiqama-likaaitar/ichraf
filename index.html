@@ -571,7 +571,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.14.0';
+const VERSION = '5.14.1';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -2497,6 +2497,7 @@ function teacherSheet(t, openSec, locked){
         <div class="acc-b">
           <div class="field"><span><small class="muted">القسم = المستوى + معرّف القسم. المواد تُملأ حسب المنصب، ويمكن حذف ما لا يدرّسه.</small></span>
             <div id="tCls" class="stack"></div>
+            <button type="button" class="btn btn-g btn-block" id="tAddShow" style="display:none;border-style:dashed">${IC.plus} إضافة قسم آخر</button>
             <div class="card stack" style="box-shadow:none;padding:12px;border-style:dashed" id="tAdd">
               <div class="seg" data-seg="nlv" style="flex-wrap:wrap">${P ? Object.keys(P.levels).map(x => `<button type="button" data-val="${esc(x)}">${esc(x)}</button>`).join('') : ''}</div>
               <div class="small muted">معرّف القسم</div><div class="spread"><div class="seg" data-seg="ngr">${GROUPS.map(x => `<button type="button" data-val="${x}" class="${x === 'أ' ? 'on' : ''}">${x}</button>`).join('')}</div>
@@ -2554,6 +2555,7 @@ function teacherSheet(t, openSec, locked){
     };
     ['role', 'vo', 'sup'].forEach(n => { const s = m.querySelector(`[data-seg="${n}"]`); if (s) s.dataset.req = 1; });
     m.querySelector('[data-seg="ngr"]').dataset.req = 1;
+    let addOpen = false;
     const moves = new Set();   // مواد تُنقل إلى هذا المعلم من معلم آخر عند الحفظ
     const tkn = (c, sj) => takenBy(c.level, c.group, sj, t.id);
     const drawCls = () => {
@@ -2567,6 +2569,9 @@ function teacherSheet(t, openSec, locked){
           return o && !mv ? `<button type="button" data-ci="${i}" data-sj="${esc(sj)}" class="tk">${esc(sj)} <small>· ${esc(shortName(tName(teacher(o.teacher) || {})) || 'آخر')}</small></button>`
             : `<button type="button" data-ci="${i}" data-sj="${esc(sj)}" class="${c.subs.includes(sj) ? 'on' : ''}">${esc(sj)}${mv ? ' <small>← نقل</small>' : ''}</button>`; }).join('')}</div></div>`; }).join('')
         : '<div class="small muted">لم يُضف أي قسم بعد.</div>';
+      // أداة إضافة قسم: ظاهرة مباشرة إن لم يُضف قسم بعد، وإلا خلف زر «إضافة قسم آخر»
+      m.querySelector('#tAdd').style.display = cls.length && !addOpen ? 'none' : '';
+      m.querySelector('#tAddShow').style.display = cls.length && !addOpen ? '' : 'none';
       m.querySelectorAll('[data-rmc]').forEach(b => b.onclick = () => { cls.splice(Number(b.dataset.rmc), 1); drawCls(); });
       m.querySelectorAll('[data-tgs] button').forEach(b => b.onclick = () => { cls[Number(b.parentNode.dataset.tgs)].tag = b.dataset.val; drawCls(); });
       m.querySelectorAll('[data-sj]').forEach(b => b.onclick = async () => {
@@ -2587,8 +2592,9 @@ function teacherSheet(t, openSec, locked){
       if (cls.some(c => c.level === lvl && c.group === g)) return toast('هذا القسم مضاف', true);
       cls.push({ level: lvl, group: g, tag: tagOf(lvl, g), subs: defaultSubs(P, lvl, segVal(m, 'role') || t.role).filter(sj => !takenBy(lvl, g, sj, t.id)) });
       m.querySelectorAll('[data-seg="nlv"] button').forEach(b => b.classList.remove('on'));
-      buzz(10); drawCls();
+      addOpen = false; buzz(10); drawCls();
     };
+    m.querySelector('#tAddShow').onclick = () => { addOpen = true; drawCls(); };
     const yi = m.querySelector('#tExp');
     m.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { yi.value = Math.max(0, Math.min(60, (yi.value === '' ? (b.dataset.y > 0 ? -1 : 1) : Number(yi.value)) + Number(b.dataset.y))); buzz(5); });
     const act = m.querySelector('#tAct'); if (act) act.onclick = () => act.classList.toggle('on');
