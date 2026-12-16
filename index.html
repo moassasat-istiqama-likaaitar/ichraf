@@ -594,7 +594,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.16.1';
+const VERSION = '5.16.2';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1215,9 +1215,9 @@ function dqBody(q){
   <div class="dq-two"><div class="card dq-par"><b class="d dq-h">الأخطاء حسب القاعدة</b><div class="small muted">من الأكثر إلى الأقل، مع النسبة المتراكمة</div>
     ${sorted.map(r => { cum += r.c; return `<div class="r"><span>${esc(r.n)}</span><div class="tr"><div class="fl" style="width:${100 * r.c / sorted[0].c}%;background:${DQ_SC[r.sev]}"></div></div><span class="cm"><b>${r.c}</b> · ${Math.round(100 * cum / tot)}%</span></div>`; }).join('')}
     ${rules.some(r => !r.c) ? `<div class="small muted" style="margin-top:10px">بلا أخطاء: ${rules.filter(r => !r.c).map(r => '«' + esc(r.n) + '»').join('، ')} ✓</div>` : ''}</div>
-  <div class="card"><b class="d dq-h">المدارس وأخطاؤها</b><div class="small muted">لكل مدرسة رسالة جاهزة فيها أخطاؤها وطريقة تصحيح كل خطأ</div>
+  <div class="card"><b class="d dq-h">المدارس وأخطاؤها</b><div class="small muted">لكل مدرسة رسالة جاهزة للنسخ فيها أخطاؤها وطريقة تصحيح كل خطأ</div>
     ${sch.map(s => `<div class="dq-sc" id="dq-${esc(s.id)}"><div class="h"><b>${esc(dqShort(s.name))}</b><span class="cnt">${s.n}</span>
-      <button class="btn btn-g dq-b" data-act="dqCopy" data-s="${esc(s.id)}">نسخ</button><button class="btn dq-b dq-wa" data-act="dqWa" data-s="${esc(s.id)}">واتساب</button></div>
+      <button class="btn btn-g dq-b" data-act="dqCopy" data-s="${esc(s.id)}">نسخ</button></div>
       ${DQ_RULES.filter(r => s.items[r.k]).map(r => `<div class="grp"><div class="gh"><i style="background:${DQ_SC[r.sev]}"></i>${esc(r.n)} (${s.items[r.k].length})</div><div class="fix">${esc(r.fix)}</div><div class="it">${s.items[r.k].map(x => `<span>${esc(x)}</span>`).join('')}</div></div>`).join('')}
       <button class="btn btn-g dq-b" style="margin-top:10px" data-act="enterSchool" data-s="${esc(s.id)}">دخول المدرسة</button></div>`).join('')}</div></div>
   <div class="card"><b class="d dq-h">بقية المدارس</b>${(q.clean || []).length ? `<div class="small muted">سليمة: لا خطأ في بياناتها</div><div class="dq-chips ok">${q.clean.map(x => `<span>✓ ${esc(dqShort(x))}</span>`).join('')}</div>` : ''}
@@ -3922,7 +3922,6 @@ const ACT = {
   },
   dqGo: el => { const x = document.getElementById('dq-' + el.dataset.s); if (x){ x.scrollIntoView({ behavior: 'smooth', block: 'start' }); x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1400); } },
   dqCopy: async el => { const s = (S.dq.schools || []).find(x => x.id === el.dataset.s); if (!s) return; try { await navigator.clipboard.writeText(dqMsg(s)); toast('نُسخت الرسالة'); } catch(e){ toast('تعذّر النسخ', true); } },
-  dqWa: el => { const s = (S.dq.schools || []).find(x => x.id === el.dataset.s); if (s) window.open('https://wa.me/?text=' + encodeURIComponent(dqMsg(s)), '_blank'); },
   netSort: el => { S.netSort = el.dataset.k; render(true); },
   calSup: el => { S.cal.sup = el.dataset.k; render(true); },
   calMode: el => { S.cal.mode = el.dataset.k; LS.set('ishraf.calMode', S.cal.mode); if (S.cal.mode === 'month') S.cal.day = S.cal.at; render(true); },
