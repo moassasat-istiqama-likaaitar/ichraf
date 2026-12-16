@@ -594,7 +594,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.16.0';
+const VERSION = '5.16.1';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -3791,10 +3791,6 @@ function adminAcct(id, name, school){
   return `<div class="adm-acct">${lk ? `<span class="chip bad">🔒 مقفل حتى ${esc(lk)}</span><button class="btn btn-g adm-b" data-act="admUnlock" data-id="${esc(id)}">فكّ القفل</button>` : ''}
     <button class="btn btn-g adm-b" data-act="admReset" data-id="${esc(id)}" data-n="${esc(name)}" data-s="${esc(school || '')}">${IC.key || '🔑'} رمز جديد</button></div>`;
 }
-function admCodeMsg(r){
-  const link = r.school ? `${location.origin}${location.pathname}?s=${encodeURIComponent(r.school)}&u=${encodeURIComponent(r.id)}` : '';
-  return [`السلام عليكم ${r.name}`, '', `رمز الدخول المؤقت إلى تطبيق الزيارات: *${r.tempCode}*`, link ? `رابط الدخول المباشر: ${link}` : '', '', 'ادخل بهذا الرمز، ثم اختر رمزك الخاص واحفظه جيدًا.'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
-}
 /** بطاقة «ما يدرّسه» في صفحة المعلم */
 function teachingCard(t){
   const P = program();
@@ -3919,11 +3915,10 @@ const ACT = {
     if (!await confirmBox('رمز جديد', `يأخذ <b>${esc(n)}</b> رمزًا مؤقتًا جديدًا الآن، ويتوقف رمزه الحالي ويُفكّ القفل إن وُجد.<br><span class="small muted">يدخل بالرمز المؤقت ثم يختار رمزه الخاص. لا تعدّل رمزه في الشيت في الوقت نفسه.</span>`, 'رمز جديد')) return;
     const r = await busy(el, () => api('adminResetCode', { id: el.dataset.id }));
     if (S.locks) delete S.locks[r.id];
-    const msg = admCodeMsg(r); buzz(15); render(true);
+    buzz(15); render(true);
     sheet(`<div style="text-align:center"><h3 style="margin:10px 0 4px">رمز مؤقت جديد</h3><p class="muted small" style="margin:0 0 14px">${esc(r.name)} · ${esc(r.role || '')}<br>صالح فورًا، ويُطلب منه اختيار رمزه عند أول دخول.</p>
       <div class="code-big">${esc(r.tempCode)}</div></div>
-      <div class="acts"><button class="btn btn-g" data-act="copy" data-t="${esc(r.tempCode)}" onclick="ACT.copy(this)">نسخ الرمز</button>
-        <a class="btn btn-g" style="background:#25d366;color:#fff;border:0;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">واتساب</a><button class="btn btn-p" data-close>تم</button></div>`);
+      <div class="acts"><button class="btn btn-g" data-act="copy" data-t="${esc(r.tempCode)}" onclick="ACT.copy(this)">نسخ الرمز</button><button class="btn btn-p" data-close>تم</button></div>`);
   },
   dqGo: el => { const x = document.getElementById('dq-' + el.dataset.s); if (x){ x.scrollIntoView({ behavior: 'smooth', block: 'start' }); x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1400); } },
   dqCopy: async el => { const s = (S.dq.schools || []).find(x => x.id === el.dataset.s); if (!s) return; try { await navigator.clipboard.writeText(dqMsg(s)); toast('نُسخت الرسالة'); } catch(e){ toast('تعذّر النسخ', true); } },
