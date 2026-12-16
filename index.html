@@ -359,6 +359,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 .adopt-t td.nm small{display:block;font-size:10.5px;color:var(--muted);padding-inline-start:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adopt-t tr.click{cursor:pointer}
 .trs button.tk{opacity:.5;border-style:dashed} .trs button small{font-size:11px;opacity:.85}
+.adm-acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:8px;border-top:1px dashed var(--line)}.adm-b{min-height:34px;padding:5px 12px;font-size:13px}
 .dq-h{font-size:17px;display:flex;align-items:center;gap:8px}.dq-h:before{content:'';width:5px;height:18px;border-radius:3px;background:linear-gradient(var(--v600),#e9a23b)}
 .dq-score{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;margin-top:12px}.dq-ring{position:relative;width:150px;height:150px}.dq-ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .dq-ring .c b{font:800 38px/1 Changa}.dq-ring .c b small{font-size:20px}.dq-ring .c span{font-size:12px;color:var(--muted);margin-top:4px}
@@ -593,7 +594,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--v500);box-shadow:0 0 
 const SB_URL = 'https://fgcpfyjubulcgbgemwqs.supabase.co';
 const SB_KEY = 'sb_publishable_t4B790Y2Rhv3fnsUEU7pIQ_L2iBOmDc';
 const API_URL = SB_URL + '/rest/v1/rpc/api';
-const VERSION = '5.15.0';
+const VERSION = '5.16.0';
 const CID = Math.random().toString(36).slice(2, 10);   // هذا الجهاز: لا يُحدِّث نفسه بتنبيه صادر عنه
 
 /* ============================== أدوات ============================== */
@@ -1264,11 +1265,12 @@ function viewNetwork(){
   } else if (tab === 'coords'){
     const byCode = Object.fromEntries(rows.map(r => [r.code, r]));
     const covered = new Set(d.coordinators.flatMap(c => c.schools));
-    const groups = d.coordinators.map(c => ({ name: c.name, rows: c.schools.map(x => byCode[x]).filter(Boolean) }))
+    adminLocksLoad();
+    const groups = d.coordinators.map(c => ({ id: c.id, name: c.name, rows: c.schools.map(x => byCode[x]).filter(Boolean) }))
       .concat(rows.some(r => !covered.has(r.code)) ? [{ name: 'بلا منسق', none: true, rows: rows.filter(r => !covered.has(r.code)) }] : []);
     body = groups.length ? groups.map(g => { const t = netSum(g.rows), p = t.planned ? Math.round(100 * t.done / t.planned) : 0;
       return `<div class="card stack" style="gap:10px${g.none ? ';border:1.5px dashed var(--line)' : ''}">
-        <div class="spread"><b class="d" style="font-size:16px">${esc(g.name)}</b><span class="chip v">${t.schools} مدارس</span></div>
+        <div class="spread"><b class="d" style="font-size:16px">${esc(g.name)}</b><span class="chip v">${t.schools} مدارس</span></div>${g.id ? adminAcct(g.id, g.name, '') : ''}
         <div class="bar"><i style="width:${p}%"></i></div>
         <div class="small"><b>${t.done}</b> / ${t.planned} زيارة مكتملة · <b>${p}%</b> · متوسط ${t.avg ?? '—'} · ${t.teachers} معلم${t.late ? ` · <span style="color:var(--bad)">${t.late} مادة متأخرة</span>` : ''}${t.missed ? ` · <span style="color:var(--bad)">${t.missed} موعدًا فات</span>` : ''}</div>
         <div class="row" style="gap:6px">${g.rows.map(r => `<button class="chip ${netFlags(r).length ? 'bad' : ''}" style="border:0" data-act="enterSchool" data-s="${esc(r.code)}">${esc(r.name)} · ${pctOf(r)}%</button>`).join('')}</div></div>`; }).join('')
@@ -2484,6 +2486,8 @@ function viewDirector(tab){
     body = `<div class="spread"><div class="sec-t" style="margin:0">المساعدون البيداغوجيون</div>${ro ? '' : `<button class="btn btn-p" data-act="addSup">${IC.plus} مساعد</button>`}</div>
       ${noMain ? '<div class="banner" style="margin-top:12px">لم يُحدَّد المساعد الرئيسي لهذه المدرسة بعد. تحدده الإدارة العامة في عمود «رئيسي».</div>' : ''}
       <div style="margin-top:12px">${codesBar()}</div>
+      ${isAdmin() ? (() => { adminLocksLoad(); const ds = B().users.filter(u => u.role === 'مدير' && u.active);
+        return ds.length ? `<div class="sec-t" style="margin-top:14px">المدير</div><div class="grid g2">${ds.map(u => `<div class="card stack"><div style="display:flex;gap:12px;align-items:center">${avatar(u.name, 0, 'var(--v600)')}<div style="flex:1;min-width:0"><b class="d" style="font-size:16px">${esc(u.name)}</b><div class="small muted">مدير المدرسة</div></div></div>${adminAcct(u.id, u.name, (B().school || {}).code)}</div>`).join('')}</div><div class="sec-t" style="margin-top:14px">المساعدون</div>` : ''; })() : ''}
       ${sups.length ? `<div class="grid g2" style="margin-top:12px">${sups.map(u => {
         const myT = ts.filter(x => x.supervisor === u.id && x.active);
         const pl = myT.reduce((a, x) => a + x.planned, 0);
@@ -2495,6 +2499,7 @@ function viewDirector(tab){
               <div class="small muted">${myT.length} معلم · ${dn}/${pl} زيارة${op ? ` · <span style="color:var(--warn)">${op} مفتوحة</span>` : ''}</div>
               ${u.phone ? `<a class="small" href="tel:${esc(u.phone)}" style="color:var(--v600);text-decoration:none">${esc(u.phone)}</a>` : ''}</div>
             ${ro || u.id === S.auth.user ? '' : `<button class="switch ${u.active ? 'on' : ''}" data-act="supActive" data-id="${esc(u.id)}" aria-label="تفعيل"></button>`}</div>
+          ${u.active ? adminAcct(u.id, u.name, (B().school || {}).code) : ''}
           ${u.tempCode ? `<div class="ticket"><div><div class="small d" style="color:var(--warn)">رمز التفعيل — لم يدخل بعد</div><b>${esc(u.tempCode)}</b></div><button class="btn btn-g" data-act="copy" data-t="${esc(u.tempCode)}" style="min-height:38px">نسخ</button></div>` : ''}
         </div>`; }).join('')}</div>` : emptyBox(ro ? 'لا يوجد مساعدون بيداغوجيون بعد. تضيفهم الإدارة العامة.' : 'لا يوجد مساعدون بعد.')}`;
   } else if (tab === 'tea'){
@@ -2505,7 +2510,7 @@ function viewDirector(tab){
     const wide = matchMedia('(min-width:900px)').matches;
     const useK = wide && S.kanban && !ro;
     body = `<div class="spread"><div class="sec-t" style="margin:0">${ro ? 'المعلمون والمساعدون البيداغوجيون' : 'الإسناد'}</div>
-        ${ro ? '' : `<div class="row">${wide ? `<button class="btn btn-g" data-act="toggleKanban">${useK ? IC.list + ' قائمة' : IC.cols + ' أعمدة'}</button>` : ''}
+        ${isAdmin() ? `<button class="btn btn-g" data-go="#/sup">🔑 حسابات المدير والمساعدين</button>` : ''}${ro ? '' : `<div class="row">${wide ? `<button class="btn btn-g" data-act="toggleKanban">${useK ? IC.list + ' قائمة' : IC.cols + ' أعمدة'}</button>` : ''}
           <button class="btn btn-g" data-act="import">${IC.xls} استيراد</button><button class="btn btn-p" data-act="addTeacher">${IC.plus} معلم</button></div>`}</div>
       ${unassigned && !ro ? `<div class="banner" style="margin-top:12px">${unassigned} معلمين بلا مساعد يتابعهم — ${useK ? 'اسحبهم إلى عمود المساعد' : 'اضغط على «إسناد» بجانب كل معلم'}</div>` : ''}
       ${noCls ? `<div class="banner bad-b" style="margin-top:12px">${noCls === 1 ? 'معلم واحد لم يُسند إليه' : noCls + ' معلمين لم يُسند إليهم'} أي قسم، فلا تظهر ${noCls === 1 ? 'مواده' : 'موادهم'} في سيرورة الدروس. ${ro ? '' : 'افتح المعلم واضغط «إضافة قسمه».'}</div>` : ''}
@@ -3773,13 +3778,30 @@ function viewProgress(){
     mount(){ $$('[data-pf]').forEach(b => b.onclick = () => { S.progFilter = b.dataset.pf; render(true); }); }
   };
 }
+/* ===== رمز جديد وفكّ القفل: الإدارة العامة فقط ===== */
+function adminLocksLoad(){
+  if (!isAdmin() || (S.locksAt && Date.now() - S.locksAt < 30000)) return;
+  S.locksAt = Date.now();
+  api('adminLocks').then(r => { const had = JSON.stringify(S.locks || {}); S.locks = r || {}; if (JSON.stringify(S.locks) !== had) render(true); }).catch(() => { S.locksAt = 0; });
+}
+/** أزرار الحساب لحساب الإدارة العامة: قفل + فكّ + رمز جديد */
+function adminAcct(id, name, school){
+  if (!isAdmin()) return '';
+  const lk = (S.locks || {})[id];
+  return `<div class="adm-acct">${lk ? `<span class="chip bad">🔒 مقفل حتى ${esc(lk)}</span><button class="btn btn-g adm-b" data-act="admUnlock" data-id="${esc(id)}">فكّ القفل</button>` : ''}
+    <button class="btn btn-g adm-b" data-act="admReset" data-id="${esc(id)}" data-n="${esc(name)}" data-s="${esc(school || '')}">${IC.key || '🔑'} رمز جديد</button></div>`;
+}
+function admCodeMsg(r){
+  const link = r.school ? `${location.origin}${location.pathname}?s=${encodeURIComponent(r.school)}&u=${encodeURIComponent(r.id)}` : '';
+  return [`السلام عليكم ${r.name}`, '', `رمز الدخول المؤقت إلى تطبيق الزيارات: *${r.tempCode}*`, link ? `رابط الدخول المباشر: ${link}` : '', '', 'ادخل بهذا الرمز، ثم اختر رمزك الخاص واحفظه جيدًا.'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+}
 /** بطاقة «ما يدرّسه» في صفحة المعلم */
 function teachingCard(t){
   const P = program();
   const list = (B().assignments || []).filter(a => a.teacher === t.id);
   const map = logMap();
   const acc = user(t.id);
-  const account = !isMain() ? '' : acc
+  const account = isAdmin() ? adminAcct(t.id, tName(t), t.school || (B().school || {}).code) : !isMain() ? '' : acc
     ? (acc.tempCode ? `<div class="ticket" style="margin-top:10px"><div><div class="small d" style="color:var(--warn)">رمز تفعيل المعلم — لم يدخل بعد</div><b>${esc(acc.tempCode)}</b></div><button class="btn btn-g" data-act="copy" data-t="${esc(acc.tempCode)}" style="min-height:38px">نسخ</button></div>`
       : `<div class="spread" style="margin-top:10px"><span class="small muted">حساب المعلم مفعّل</span><button class="btn btn-g" data-act="activateT" data-id="${esc(t.id)}" style="min-height:38px">رمز جديد</button></div>`)
     : `<button class="btn btn-a" data-act="activateT" data-id="${esc(t.id)}" style="margin-top:10px">${IC.plus} تفعيل حساب المعلم</button>`;
@@ -3888,6 +3910,21 @@ const ACT = {
   },
   netTab: el => { S.netTab = el.dataset.k; render(true); },
   adoptList: el => { buzz(); adoptListSheet(el.dataset.k); },
+  admUnlock: async el => {
+    await busy(el, () => api('adminUnlock', { id: el.dataset.id }));
+    if (S.locks) delete S.locks[el.dataset.id]; toast('فُكّ القفل، ويستطيع الدخول برمزه الحالي'); render(true);
+  },
+  admReset: async el => {
+    const n = el.dataset.n;
+    if (!await confirmBox('رمز جديد', `يأخذ <b>${esc(n)}</b> رمزًا مؤقتًا جديدًا الآن، ويتوقف رمزه الحالي ويُفكّ القفل إن وُجد.<br><span class="small muted">يدخل بالرمز المؤقت ثم يختار رمزه الخاص. لا تعدّل رمزه في الشيت في الوقت نفسه.</span>`, 'رمز جديد')) return;
+    const r = await busy(el, () => api('adminResetCode', { id: el.dataset.id }));
+    if (S.locks) delete S.locks[r.id];
+    const msg = admCodeMsg(r); buzz(15); render(true);
+    sheet(`<div style="text-align:center"><h3 style="margin:10px 0 4px">رمز مؤقت جديد</h3><p class="muted small" style="margin:0 0 14px">${esc(r.name)} · ${esc(r.role || '')}<br>صالح فورًا، ويُطلب منه اختيار رمزه عند أول دخول.</p>
+      <div class="code-big">${esc(r.tempCode)}</div></div>
+      <div class="acts"><button class="btn btn-g" data-act="copy" data-t="${esc(r.tempCode)}" onclick="ACT.copy(this)">نسخ الرمز</button>
+        <a class="btn btn-g" style="background:#25d366;color:#fff;border:0;text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">واتساب</a><button class="btn btn-p" data-close>تم</button></div>`);
+  },
   dqGo: el => { const x = document.getElementById('dq-' + el.dataset.s); if (x){ x.scrollIntoView({ behavior: 'smooth', block: 'start' }); x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1400); } },
   dqCopy: async el => { const s = (S.dq.schools || []).find(x => x.id === el.dataset.s); if (!s) return; try { await navigator.clipboard.writeText(dqMsg(s)); toast('نُسخت الرسالة'); } catch(e){ toast('تعذّر النسخ', true); } },
   dqWa: el => { const s = (S.dq.schools || []).find(x => x.id === el.dataset.s); if (s) window.open('https://wa.me/?text=' + encodeURIComponent(dqMsg(s)), '_blank'); },
